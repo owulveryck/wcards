@@ -1,7 +1,7 @@
 import { search, sortCards, type Usage } from '../data/order';
 import type { Card } from '../data/card';
 import { unsaved } from '../data/backup';
-import { nearest, type Place } from '../geo/place';
+import { away, isNear, nearest, type Place } from '../geo/place';
 import { dress } from './pass';
 import { $, note, plural } from './dom';
 
@@ -29,9 +29,10 @@ function draw() {
     const label = document.createElement('span');
     label.textContent = card.name;
     b.append(label);
-    if (nearest(card.locations, here) !== undefined) {
+    const far = nearest(card.locations, here);
+    if (far !== undefined) {
       const s = document.createElement('small');
-      s.textContent = 'À proximité';
+      s.textContent = isNear(card.locations, here) ? 'À proximité' : away(far);
       b.append(' ', s);
     }
     b.onclick = () => open(card, b);

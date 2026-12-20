@@ -267,7 +267,7 @@ try {
   assert.match(await tiles.first().innerText(), /Librairie[^]*À proximité/);
   await ctx.setGeolocation({ latitude: 45.764, longitude: 4.8357, accuracy: 10 });
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll('#cards button').length === 6 && !document.querySelector('#cards').innerText.includes('proximité'));
+  await page.waitForFunction(() => document.querySelectorAll('#cards button').length === 6 && /à \d+ km/.test(document.querySelector('#cards button').innerText) && !document.querySelector('#cards').innerText.includes('proximité'));
   await ctx.setGeolocation({ latitude: 48.857, longitude: 2.3522, accuracy: 10 });
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#cards button')?.innerText.includes('proximité'));

@@ -1,6 +1,6 @@
 # Spécification technique : wcards, PWA de cartes de fidélité (iOS-first)
 
-> Version 3.2, 2026-12-20. Abandonne Google Drive : tout reste sur le téléphone, la sauvegarde est un fichier exporté et importé. `SPEC.v0.md` est la demande d'origine.
+> Version 3.3, 2026-12-20. Abandonne Google Drive : tout reste sur le téléphone, la sauvegarde est un fichier exporté et importé. `SPEC.v0.md` est la demande d'origine.
 > **DOIT** = exigence vérifiée à la recette. **DEVRAIT** = souhaitable, écart à justifier.
 
 ## 1. Objectif et périmètre
@@ -126,9 +126,9 @@ Le dépôt et le site sont publics. Ils ne contiennent ni carte ni secret. Aucun
 
 - Affiché depuis IndexedDB, sans attendre le réseau. Recherche insensible à la casse et aux accents.
 - Tri : usage récent et fréquent, puis alphabétique. Chaque présentation compte pour 1 et perd la moitié de son poids en 30 jours. L'ordre ne change jamais pendant que l'écran est affiché.
-- Les cartes mémorisées à moins de 1 km passent en tête. Présenter une carte sans lieu connu autour propose « Enregistrer ce lieu », sans jamais masquer le code.
+- Avec une position connue, les cartes ayant un lieu passent en tête, de la plus proche à la plus éloignée, puis viennent les autres. Mention « À proximité » à moins de 1 km, distance au-delà. Présenter une carte sans lieu connu autour propose « Enregistrer ce lieu », sans jamais masquer le code.
 - La fenêtre des lieux, ouverte depuis la caisse ou la modification, liste, ajoute la position actuelle, nomme et supprime. Une position imprécise à plus de 500 m est refusée, un lieu à moins de 300 m d'un autre est ignoré : c'est le même grand magasin.
-- L'autorisation n'est demandée qu'après un geste. À l'ouverture, la position n'est relue que si l'autorisation est déjà accordée. Une position de plus de 24 h est ignorée. Le nouvel ordre n'est pas appliqué si l'écran a été touché entre-temps.
+- L'autorisation n'est demandée qu'après un geste. À l'ouverture, la position n'est relue que si l'autorisation est déjà accordée. Une position de plus de 10 minutes est ignorée. Le nouvel ordre n'est pas appliqué si l'écran a été touché entre-temps.
 - Cartes empilées : l'en-tête de chacune (logo, nom) dépasse, la dernière est entière. « + » et réglages en haut à droite.
 
 **Logo** : proposé d'après le nom, image choisie sur l'appareil, ou adresse web `https`.

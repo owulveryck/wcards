@@ -1,7 +1,7 @@
 import { used, type Usage } from './data/order';
 import { store } from './data/store';
 import { edit, type Card } from './data/card';
-import { allowed, fresh, locate, nearest, PlaceError, type Fix, type Place } from './geo/place';
+import { allowed, fresh, isNear, locate, PlaceError, type Fix, type Place } from './geo/place';
 import { registerWorker } from './pwa/register';
 import * as checkout from './ui/checkout';
 import { $, message, note } from './ui/dom';
@@ -86,7 +86,7 @@ home.setup((card, from) => {
 // L'ordre change à la fermeture seulement, jamais sous le doigt.
 checkout.setup(editor.openEditor, sharing.share, (card, changed) => {
   places.open(card.name, card.locations ?? [], here, async (next) => changed(await savePlaces(card.id, next)));
-}, (card) => nearest(card.locations, here) !== undefined, () => void refresh());
+}, (card) => isNear(card.locations, fresh(here)), () => void refresh());
 editor.setup(
   async (card) => {
     await store.put(card);
@@ -107,7 +107,10 @@ $('add').onclick = () => editor.openEditor();
 $('open-settings').onclick = $('backup').onclick = settings.openSettings;
 
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) void followPosition().catch((e) => note('Localisation', message(e)));
+  if (document.hidden) return;
+  // Au retour dans l'application, ne pas garder l'ordre d'un endroit quitté depuis longtemps.
+  if (here && !fresh(here)) void refresh();
+  void followPosition().catch((e) => note('Localisation', message(e)));
 });
 
 registerWorker((apply) => {

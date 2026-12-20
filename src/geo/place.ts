@@ -4,7 +4,8 @@ export interface Fix extends Place { at: number; accuracy: number }
 export const NEAR = 1000; // m
 const SAME_SHOP = 300; // m : d'un bout à l'autre d'un hypermarché et de son parking
 export const MAX_PLACES = 10;
-const MAX_AGE = 24 * 3600_000;
+/** Au-delà, on a pu changer de magasin : mieux vaut l'ordre habituel qu'un ordre faux. */
+const MAX_AGE = 10 * 60_000;
 /** Large, car la position est mauvaise dans un grand bâtiment ; reste bien en dessous de NEAR. */
 export const MAX_ACCURACY = 500;
 
@@ -15,12 +16,14 @@ export function distance(a: Place, b: Place): number {
   return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-/** Distance au magasin le plus proche, ou undefined au-delà de 1 km. */
-export function nearest(places: Place[] | undefined, here: Place | undefined): number | undefined {
-  if (!here || !places?.length) return undefined;
-  const d = Math.min(...places.map((p) => distance(p, here)));
-  return d <= NEAR ? d : undefined;
-}
+/** Distance au lieu le plus proche, ou undefined sans lieu ou sans position. */
+export const nearest = (places: Place[] | undefined, here: Place | undefined): number | undefined =>
+  (here && places?.length ? Math.min(...places.map((p) => distance(p, here))) : undefined);
+
+export const isNear = (places: Place[] | undefined, here: Place | undefined): boolean => (nearest(places, here) ?? Infinity) <= NEAR;
+
+export const away = (m: number) =>
+  (m < 995 ? `à ${Math.round(m / 10) * 10} m` : `à ${(m / 1000).toLocaleString('fr', { maximumFractionDigits: m < 10_000 ? 1 : 0 })} km`);
 
 export const fresh = (fix: Fix | undefined, now = Date.now()): Fix | undefined => (fix && now - fix.at < MAX_AGE ? fix : undefined);
 

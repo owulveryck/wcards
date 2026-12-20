@@ -9,7 +9,7 @@ const decayed = (u: Usage[string] | undefined, now: number) => (u ? u.score * 0.
 /** Chaque présentation compte pour 1, et perd la moitié de son poids en 30 jours. */
 export const used = (usage: Usage, id: string, now = Date.now()): Usage => ({ ...usage, [id]: { score: decayed(usage[id], now) + 1, at: now } });
 
-/** Magasins à moins de 1 km d'abord, puis usage, puis ordre alphabétique. */
+/** Cartes ayant un lieu, de la plus proche à la plus éloignée ; puis usage, puis ordre alphabétique. */
 export const sortCards = (cards: Card[], usage: Usage, now = Date.now(), here?: Place): Card[] => {
   const far = new Map(cards.map((c) => [c.id, nearest(c.locations, here) ?? Infinity]));
   const gap = (a: Card, b: Card) => (far.get(a.id) === far.get(b.id) ? 0 : far.get(a.id)! - far.get(b.id)!);

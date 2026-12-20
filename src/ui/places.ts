@@ -1,4 +1,4 @@
-import { distance, MAX_ACCURACY, MAX_PLACES, PlaceError, remember, type Fix, type Place } from '../geo/place';
+import { away, distance, MAX_ACCURACY, MAX_PLACES, PlaceError, remember, type Fix, type Place } from '../geo/place';
 import { $, message } from './dom';
 
 const dialog = $<HTMLDialogElement>('places-dialog');
@@ -11,8 +11,6 @@ let here: Place | undefined;
 let save: (places: Place[]) => Promise<void> = async () => {};
 /** Change à chaque ouverture et fermeture : une position trouvée trop tard est ignorée. */
 let session = 0;
-
-const away = (m: number) => (m < 1000 ? `à ${Math.round(m / 10) * 10} m` : `à ${(m / 1000).toLocaleString('fr', { maximumFractionDigits: m < 10_000 ? 1 : 0 })} km`);
 
 async function apply(next: Place[], text: string) {
   try {

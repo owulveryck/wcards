@@ -3,7 +3,7 @@ import { fromText, toFile } from '../data/backup';
 import { edit, newCard, parseCard } from '../data/card';
 import { sortCards } from '../data/order';
 import { COLORS, automatic, ink } from '../ui/colors';
-import { distance, fresh, nearest, remember, type Place } from './place';
+import { away, distance, fresh, isNear, nearest, remember, type Place } from './place';
 
 const paris = { lat: 48.8566, lng: 2.3522 };
 const north = (m: number): Place => ({ lat: paris.lat + m / 111_195, lng: paris.lng });
@@ -13,9 +13,12 @@ describe('proximité', () => {
     expect(distance(paris, { lat: 45.764, lng: 4.8357 }) / 1000).toBeCloseTo(391.5, 0);
     expect(distance({ lat: 0, lng: 179.999 }, { lat: 0, lng: -179.999 })).toBeLessThan(300);
   });
-  it('retient le magasin le plus proche, à 1 km au plus', () => {
+  it('retient le lieu le plus proche, « à proximité » jusqu’à 1 km', () => {
     expect(nearest([north(900), north(300)], paris)).toBeCloseTo(300, 0);
-    expect(nearest([north(1100)], paris)).toBeUndefined();
+    expect(nearest([north(1100)], paris)).toBeCloseTo(1100, 0);
+    expect([900, 1100].map((m) => isNear([north(m)], paris))).toEqual([true, false]);
+    expect(isNear(undefined, paris) || isNear([paris], undefined)).toBe(false);
+    expect([4, 996, 2345, 391_500].map(away)).toEqual(['à 0 m', 'à 1 km', 'à 2,3 km', 'à 392 km']);
     expect(nearest([], paris)).toBeUndefined();
     expect(nearest([paris], undefined)).toBeUndefined();
   });
@@ -27,16 +30,16 @@ describe('proximité', () => {
     expect(places[0]).toBe(named);
     expect(distance(places[1]!, north(500))).toBeLessThan(15);
   });
-  it('oublie une position de la veille', () => {
+  it('oublie une position de plus de dix minutes', () => {
     const fix = { ...paris, accuracy: 5, at: 0 };
-    expect(fresh(fix, 23 * 3600_000)).toBe(fix);
-    expect(fresh(fix, 25 * 3600_000)).toBeUndefined();
+    expect(fresh(fix, 9 * 60_000)).toBe(fix);
+    expect(fresh(fix, 11 * 60_000)).toBeUndefined();
   });
-  it('place les magasins proches avant les cartes fréquentes', () => {
+  it('classe du plus proche au plus éloigné, puis les cartes sans lieu par fréquence', () => {
     const c = (name: string, at?: Place) => newCard({ name, format: 'QR_CODE', payload: 'x', ...(at && { locations: [at] }) });
-    const cards = [c('Fréquente'), c('Loin', north(5000)), c('Près', north(800)), c('Ici', north(20))];
+    const cards = [c('Fréquente'), c('Rare'), c('Loin', north(5000)), c('Près', north(800)), c('Ici', north(20))];
     const usage = { [cards[0]!.id]: { score: 9, at: 0 } };
-    expect(sortCards(cards, usage, 0, paris).map((x) => x.name)).toEqual(['Ici', 'Près', 'Fréquente', 'Loin']);
+    expect(sortCards(cards, usage, 0, paris).map((x) => x.name)).toEqual(['Ici', 'Près', 'Loin', 'Fréquente', 'Rare']);
     expect(sortCards(cards, usage, 0)[0]!.name).toBe('Fréquente');
   });
 });
