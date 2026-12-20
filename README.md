@@ -1,6 +1,6 @@
 # wcards
 
-**Application : <https://owulveryck.github.io/wcards/>**
+**Application : <https://cartes.owulveryck.info/>**
 
 Cartes de fidélité sur le téléphone, même sans réseau. Site statique, sans serveur ni compte ; la sauvegarde est un fichier que l'on exporte et importe. La référence est [SPEC.md](SPEC.md).
 
@@ -24,7 +24,7 @@ Mise en service : SPEC §11.
 
 ## Essais sur iPhone
 
-Sur `https://owulveryck.github.io/wcards/`. « Copier le diagnostic », dans les réglages, donne un résumé sans contenu de carte.
+Sur `https://cartes.owulveryck.info/`. « Copier le diagnostic », dans les réglages, donne un résumé sans contenu de carte.
 
 | # | Essai | Attendu |
 |---|---|---|

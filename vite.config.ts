@@ -53,9 +53,7 @@ const worker: Plugin = {
   },
 };
 
-export default defineConfig(({ mode, command, isPreview }) => ({
-  // https://owulveryck.github.io/wcards/ ; à la racine pendant le développement.
-  base: command === 'build' || isPreview ? '/wcards/' : '/',
+export default defineConfig(({ mode }) => ({
   // Mode lan : essais depuis un téléphone. iOS n'ouvre la caméra qu'en HTTPS.
   plugins: [csp, worker, ...(mode === 'lan' ? [basicSsl()] : [])],
   worker: { format: 'es' },

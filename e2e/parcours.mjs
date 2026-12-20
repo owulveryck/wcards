@@ -26,7 +26,7 @@ try {
 
   server = await preview({ build: { outDir: OUT }, preview: { port: 0, host: 'localhost' } });
   const origin = `http://localhost:${server.httpServer.address().port}`;
-  const app = `${origin}/wcards/`;
+  const app = `${origin}/`;
   browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${cam}`] });
   const permissions = ['camera', 'clipboard-read', 'clipboard-write', 'geolocation'];
   const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, permissions, geolocation: { latitude: 48.8566, longitude: 2.3522, accuracy: 10 } });

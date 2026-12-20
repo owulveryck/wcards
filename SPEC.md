@@ -1,6 +1,6 @@
 # Spécification technique : wcards, PWA de cartes de fidélité (iOS-first)
 
-> Version 3.3, 2026-12-20. Abandonne Google Drive : tout reste sur le téléphone, la sauvegarde est un fichier exporté et importé. `SPEC.v0.md` est la demande d'origine.
+> Version 3.4, 2026-12-20. Abandonne Google Drive : tout reste sur le téléphone, la sauvegarde est un fichier exporté et importé. `SPEC.v0.md` est la demande d'origine.
 > **DOIT** = exigence vérifiée à la recette. **DEVRAIT** = souhaitable, écart à justifier.
 
 ## 1. Objectif et périmètre
@@ -23,8 +23,8 @@ Application web installable pour scanner, retrouver et présenter en caisse ses 
 
 | # | Décision | Raison |
 |---|---|---|
-| D1 | **Site statique sur GitHub Pages**, à `https://owulveryck.github.io/wcards/` | Gratuit, rien à exploiter |
-| D2 | **Adresse GitHub standard**, sans sous-domaine | Rien à configurer. Contrepartie : toutes les pages de `owulveryck.github.io` partagent la même origine, donc l'accès aux cartes enregistrées |
+| D1 | **Site statique sur GitHub Pages**, à `https://cartes.owulveryck.info/` | Gratuit, rien à exploiter |
+| D2 | **Sous-domaine dédié** | Sous `owulveryck.github.io`, toutes les pages du compte partagent l'accès aux cartes enregistrées ; un sous-domaine isole l'application |
 | D3 | **Stockage local, sauvegarde par fichier** | Ni compte, ni projet Google, ni identifiant à gérer. Contrepartie : la sauvegarde dépend de l'utilisateur |
 | D4 | **Un seul fichier JSON** pour toutes les cartes | Lisible sans l'application, et suffisant pour recréer les codes |
 | D5 | **Partage par copie** (QR ou texte) | Ni droits ni synchronisation entre personnes |
@@ -86,7 +86,8 @@ IndexedDB : les cartes, leur usage, la date de la dernière sauvegarde et la der
 
 | Risque | Mesure |
 |---|---|
-| Script d'un autre site de même origine | Ne publier sous `owulveryck.github.io` que des pages de confiance ; un sous-domaine dédié lèverait ce risque |
+| Script d'un autre site de même origine | Sous-domaine réservé à l'application (D2) |
+| Détournement du sous-domaine | Domaine déclaré dans GitHub avant le DNS. Vérifier `owulveryck.info` dans les réglages Pages du compte ; supprimer le `CNAME` si le site ferme |
 | Publication malveillante | Double authentification GitHub, branche `main` protégée, aucun autre contributeur, dépendances verrouillées, actions figées par empreinte, `npm ci --ignore-scripts` |
 | Injection de code | CSP stricte dans la page, aucun contenu utilisateur inséré en HTML |
 | Logo piégé | Image redessinée en pixels avant stockage : ni script SVG, ni métadonnées. La CSP autorise les images et lectures `https:`, jamais les scripts |
@@ -181,7 +182,7 @@ Tests : Vitest et Playwright. Ils **ne remplacent pas** un iPhone pour la camér
 
 ## 11. Mise en service
 
-Pousser sur `main` : `.github/workflows/pages.yml` teste, construit et publie. Réglage unique : Settings → Pages → Source : *GitHub Actions*. Protéger le compte GitHub par la double authentification.
+Pousser sur `main` : `.github/workflows/pages.yml` teste, construit et publie. Réglage unique : Settings → Pages → Source : *GitHub Actions*. Domaine : `cartes.owulveryck.info` déclaré dans Settings → Pages, et `CNAME` `cartes` → `owulveryck.github.io` dans Route 53. Protéger le compte GitHub par la double authentification.
 
 Changer d'adresse ensuite oblige chacun à sauvegarder, réinstaller, puis importer son fichier.
 
