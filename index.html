@@ -4,65 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="wcards">
-<meta name="theme-color" content="#1f3a5f">
+<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Vos cartes de fidélité sur votre téléphone, même sans réseau.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="icon" href="/icon-192.png">
-<title>wcards</title>
+<title>wcards, mes cartes de fidélité</title>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
 <main>
-  <h1>wcards <small>prototype Drive</small></h1>
-
-  <section>
-    <h2>Mes cartes</h2>
-    <ul id="cards"></ul>
-    <p id="sync-status" role="status"></p>
+  <header>
+    <h1>Mes cartes</h1>
     <div class="row">
-      <button id="redirect" hidden>Se connecter (redirection)</button>
-      <button id="popup" class="alt" hidden>Se connecter (fenêtre)</button>
-      <button id="sync" hidden>Synchroniser avec Drive</button>
+      <button id="add" class="round" aria-label="Ajouter une carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="open-settings" class="round" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
     </div>
-  </section>
+  </header>
+  <p id="update" class="notice" hidden>Une nouvelle version est prête. <button id="apply-update" class="quiet">Recharger</button></p>
+  <details id="install" class="notice" hidden>
+    <summary>Installez l’application avant d’ajouter des cartes</summary>
+    <ol>
+        <li>Dans Safari, touchez le bouton Partager (un carré avec une flèche vers le haut).</li>
+        <li>Choisissez « Sur l’écran d’accueil », puis « Ajouter ».</li>
+        <li>Ouvrez ensuite wcards depuis sa nouvelle icône.</li>
+      </ol>
+    <p>Safari et l’application installée ne partagent pas leurs cartes, et Safari peut effacer les siennes après quelques jours sans visite.</p>
+  </details>
+  <p id="pending" class="notice" hidden><span id="pending-text"></span> <button id="backup" class="quiet">Sauvegarder</button></p>
+  <label id="search-box" hidden><span class="sr">Rechercher une carte</span>
+    <input id="search" type="search" placeholder="Rechercher" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+  <button id="nearby" class="quiet" hidden>Afficher d’abord les magasins proches</button>
+  <p id="nearby-status" role="status"></p>
+  <p id="empty" role="status"></p>
+  <ul id="cards"></ul>
+  <footer><a href="confidentialite.html">Confidentialité</a></footer>
+</main>
 
-  <section>
-    <h2>Ajouter : scanner</h2>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="form">
+    <header><h2 id="editor-title"></h2><button type="button" id="editor-close" class="quiet">Annuler</button></header>
     <div class="row">
-      <button id="scan">Ouvrir la caméra</button>
-      <label class="btn alt">Choisir une photo<input id="photo" type="file" accept="image/*"></label>
+      <button type="button" id="scan">Scanner la carte</button>
+      <label class="btn quiet">Choisir une photo<input id="photo" type="file" accept="image/*"></label>
+      <button type="button" id="paste" class="quiet">Coller une carte reçue</button>
     </div>
     <video id="video" playsinline muted hidden></video>
     <p id="scan-status" role="status"></p>
-  </section>
+    <div id="choices" class="row"></div>
+    <label>Enseigne <input id="name" maxlength="80" autocomplete="off" enterkeyhint="done"></label>
+    <div id="logo-found" hidden><p>Est-ce son logo ? Touchez-le pour l’utiliser.</p><div id="logo-candidates"></div></div>
+    <label>Numéro ou contenu du code <input id="payload" maxlength="4096" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+    <button type="button" id="unlock" class="quiet" hidden>Saisir un autre numéro</button>
+    <label>Type de code <select id="format"></select></label>
+    <fieldset id="logo">
+      <legend>Logo</legend>
+      <div id="logo-preview"></div>
+      <div class="row">
+        <button type="button" id="logo-search" class="quiet">Chercher d’après le nom</button>
+        <label class="btn quiet">Choisir une image<input id="logo-file" type="file" accept="image/*"></label>
+        <button type="button" id="logo-remove" class="quiet" hidden>Retirer le logo</button>
+      </div>
+      <div id="logo-link"><label><span class="sr">Adresse web du logo</span><input id="logo-url" type="url" placeholder="ou adresse web : https://…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
+        <button type="button" id="logo-fetch" class="quiet">Utiliser</button></div>
+      <p id="logo-status" role="status"></p>
+    </fieldset>
+    <fieldset><legend>Couleur</legend><div id="colors"></div></fieldset>
+    <fieldset><legend>Lieux</legend><div id="places"><span id="places-count"></span> <button type="button" id="manage-places" class="quiet">Gérer les lieux</button></div></fieldset>
+    <details id="more">
+      <summary>Plus d’informations</summary>
+      <label>Numéro client, s’il diffère du code <input id="customer" maxlength="64" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+      <label>Note personnelle <textarea id="memo" maxlength="500" rows="3"></textarea></label>
+    </details>
+    <p id="form-status" role="alert"></p>
+    <button id="save">Enregistrer</button>
+    <button type="button" id="delete" class="danger" hidden>Supprimer cette carte</button>
+  </form>
+</dialog>
 
+<dialog id="settings" aria-labelledby="settings-title">
+  <header><h2 id="settings-title">Réglages</h2><button id="settings-close" class="quiet">Fermer</button></header>
   <section>
-    <h2>Ajouter : vérifier et enregistrer</h2>
-    <form id="form">
-      <label>Enseigne <input id="name" maxlength="80" autocomplete="off"></label>
-      <label>Format <select id="format"></select></label>
-      <label>Contenu <input id="payload" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <div class="row"><button>Enregistrer</button><button id="preview" type="button" class="alt">Afficher seulement</button></div>
-    </form>
-    <p id="form-status" role="status"></p>
-  </section>
-
-  <section>
-    <h2>Essais et diagnostic</h2>
-    <dl id="diag"></dl>
+    <h3>Sauvegarde</h3>
+    <p>Vos cartes ne sont que sur ce téléphone. Le fichier de sauvegarde permet de les retrouver ou de les copier sur un autre appareil.</p>
     <div class="row">
-      <button id="copy" class="alt">Copier le diagnostic</button>
-      <button id="wipe" class="alt">Effacer le cache du téléphone</button>
+      <button id="export">Sauvegarder mes cartes</button>
+      <label class="btn quiet">Importer un fichier<input id="import" type="file" accept=".json,application/json"></label>
     </div>
-    <p><a href="/confidentialite.html">Confidentialité</a></p>
+    <p id="backup-status" role="status"></p>
   </section>
-</main>
+  <section id="install-settings" hidden>
+    <h3>Installer l’application</h3>
+      <ol>
+        <li>Dans Safari, touchez le bouton Partager (un carré avec une flèche vers le haut).</li>
+        <li>Choisissez « Sur l’écran d’accueil », puis « Ajouter ».</li>
+        <li>Ouvrez ensuite wcards depuis sa nouvelle icône.</li>
+      </ol>
+  </section>
+  <section>
+    <h3>Ce téléphone</h3>
+    <button id="wipe" class="danger">Effacer les cartes de ce téléphone</button>
+  </section>
+  <section>
+    <h3>Diagnostic</h3>
+    <dl id="diag"></dl>
+    <button id="copy" class="quiet">Copier le diagnostic</button>
+  </section>
+</dialog>
 
-<dialog id="checkout" aria-label="Code à présenter en caisse">
-  <div id="code"></div>
-  <p id="number"></p>
-  <p id="checkout-info" role="status"></p>
-  <button id="close">Fermer</button>
+<dialog id="checkout" aria-labelledby="checkout-name">
+  <div id="checkout-body">
+    <div class="row"><button id="checkout-close">Fermer</button><button id="share" class="quiet">Partager</button><button id="edit" class="quiet">Modifier</button></div>
+    <div id="pass">
+      <div id="pass-head"></div>
+      <div id="panel"><div id="code"></div><p id="number"></p></div>
+    </div>
+    <p id="checkout-info"></p>
+    <p id="place-hint">En magasin ? La carte passera en tête la prochaine fois.</p>
+    <button id="remember" class="quiet"></button>
+  </div>
+</dialog>
+
+<dialog id="places-dialog" aria-labelledby="places-title">
+  <header><h2 id="places-title"></h2><button id="places-close" class="quiet">Fermer</button></header>
+  <p>À moins de 1 km d’un de ces lieux, la carte passe en tête.</p>
+  <button id="place-add">Ajouter le lieu où je suis</button>
+  <p id="places-status" role="status"></p>
+  <p id="places-empty">Aucun lieu pour cette carte.</p>
+  <ul id="places-list"></ul>
+</dialog>
+
+<dialog id="sharing" aria-labelledby="sharing-title">
+  <h2 id="sharing-title"></h2>
+  <p>Côte à côte : l’autre personne ouvre wcards, touche +, puis « Scanner la carte ».</p>
+  <div id="share-code"></div>
+  <label id="share-personal-box"><input id="share-personal" type="checkbox" checked> Avec ma note et mes lieux</label>
+  <p>À distance : envoyez-lui la carte, qu’elle collera au même endroit.</p>
+  <p id="share-status" role="status"></p>
+  <div class="row"><button id="sharing-close">Fermer</button><button id="send" class="quiet">Envoyer</button></div>
 </dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>

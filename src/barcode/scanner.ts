@@ -1,5 +1,4 @@
 import type { Decoded } from './decode';
-import { sameCode } from './formats';
 
 type Reply = { id: number; results?: Decoded[]; error?: string };
 
@@ -29,6 +28,9 @@ function send(image: ImageData, thorough: boolean): Promise<Decoded[]> {
     worker!.postMessage({ id, image, thorough }, [image.data.buffer]);
   });
 }
+
+/** Lecture approfondie d'une image déjà prête. */
+export const read = (image: ImageData): Promise<Decoded[]> => send(image, true);
 
 const canvas = document.createElement('canvas');
 function grab(src: CanvasImageSource, w: number, h: number, max: number): ImageData {
@@ -86,7 +88,5 @@ export async function scanCamera(video: HTMLVideoElement, signal: AbortSignal): 
   }
 }
 
-function same(a: Decoded, b: Decoded): boolean {
-  if (a.format && b.format) return sameCode({ format: a.format, payload: a.payload }, { format: b.format, payload: b.payload });
-  return a.rawFormat === b.rawFormat && a.payload === b.payload;
-}
+const same = (a: Decoded, b: Decoded): boolean =>
+  a.rawFormat === b.rawFormat && a.payload === b.payload && a.payloadEncoding === b.payloadEncoding && a.isGS1 === b.isGS1;

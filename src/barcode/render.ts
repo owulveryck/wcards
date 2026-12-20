@@ -2,6 +2,7 @@ import {
   azteccode, code128, code39, code93, datamatrix, drawingSVG, ean13, ean8,
   interleaved2of5, pdf417, qrcode, rationalizedCodabar, upca, type RenderOptions,
 } from 'bwip-js/browser';
+import type { Code } from '../data/card';
 import type { Format } from './formats';
 
 type Encoder = (o: RenderOptions, d: ReturnType<typeof drawingSVG>) => string;
@@ -43,10 +44,18 @@ export interface Barcode {
 }
 
 /** Lève une erreur si le contenu est invalide pour le format (clé EAN fausse, par exemple). */
-export function render(format: Format, payload: string): Barcode {
+export function render({ format, payload, payloadEncoding, isGS1 }: Code): Barcode {
+  if (format === 'MANUAL_NUMBER') throw new Error('Ce numéro n’a pas de code à dessiner');
   const s = SPECS[format];
-  // text est transmis tel quel : bwip-js n'interprète aucun échappement par défaut.
-  const raw = s.enc({ bcid: '', text: payload, scale: 1, ...s.opts } as RenderOptions, drawingSVG());
+  // Par défaut, le texte est transmis tel quel, en UTF-8, sans échappement.
+  let content: Partial<RenderOptions> = { text: payload };
+  if (payloadEncoding === 'base64') content = { text: atob(payload), binarytext: true };
+  else if (isGS1) {
+    // « ^ » introduirait une commande ; il n'existe pas dans les données GS1.
+    if (payload.includes('^')) throw new Error('Contenu GS1 invalide');
+    content = { text: `^FNC1${payload.replaceAll('\x1d', '^FNC1')}`, parsefnc: true } as Partial<RenderOptions>;
+  }
+  const raw = s.enc({ bcid: '', scale: 1, ...s.opts, ...content } as RenderOptions, drawingSVG());
   const m = /^<svg viewBox="0 0 (\d+) (\d+)"[^>]*>([\s\S]*)<\/svg>\s*$/.exec(raw);
   if (!m) throw new Error('Sortie bwip-js inattendue');
   const [left, right, y] = s.quiet;

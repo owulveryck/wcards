@@ -1,0 +1,54 @@
+import { search, sortCards, type Usage } from '../data/order';
+import type { Card } from '../data/card';
+import { unsaved } from '../data/backup';
+import { nearest, type Place } from '../geo/place';
+import { dress } from './pass';
+import { $, note, plural } from './dom';
+
+let cards: Card[] = [];
+let savedAt: string | undefined;
+let usage: Usage = {};
+let here: Place | undefined;
+let open: (c: Card, from: HTMLElement) => void = () => {};
+
+export function show(next: Card[], nextUsage: Usage, position: Place | undefined, lastSave: string | undefined) {
+  cards = next;
+  savedAt = lastSave;
+  usage = nextUsage;
+  here = position;
+  draw();
+}
+
+function draw() {
+  const query = $<HTMLInputElement>('search').value;
+  const found = search(sortCards(cards, usage, Date.now(), here), query);
+  $('cards').replaceChildren(...found.map((card) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    dress(b, card);
+    const label = document.createElement('span');
+    label.textContent = card.name;
+    b.append(label);
+    if (nearest(card.locations, here) !== undefined) {
+      const s = document.createElement('small');
+      s.textContent = 'À proximité';
+      b.append(' ', s);
+    }
+    b.onclick = () => open(card, b);
+    li.append(b);
+    return li;
+  }));
+  $('search-box').hidden = cards.length < 6 && !query;
+  $('empty').textContent = !cards.length
+    ? 'Aucune carte sur ce téléphone. Touchez + pour en ajouter une, ou importez un fichier de sauvegarde dans les réglages.'
+    : found.length ? '' : 'Aucune carte ne correspond.';
+  const waiting = unsaved(cards, savedAt);
+  $('pending').hidden = !waiting;
+  $('pending-text').textContent = `${plural(waiting, 'carte non sauvegardée', 'cartes non sauvegardées')}`;
+  note('Cartes', `${cards.length}, dont ${waiting} non sauvegardées`);
+}
+
+export function setup(onOpen: typeof open) {
+  open = onOpen;
+  $('search').oninput = draw;
+}

@@ -8,7 +8,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
-    "e2e": "vite build --mode e2e --outDir node_modules/.cache/e2e && node e2e/parcours.mjs"
+    "e2e": "vite build --outDir node_modules/.cache/e2e && node e2e/parcours.mjs"
   },
   "dependencies": {
     "bwip-js": "^4.11.4",
