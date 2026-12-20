@@ -17,6 +17,7 @@ npm run dev:lan   # HTTPS auto-signé sur le réseau local, port 8443 : caméra 
 npm test          # tests unitaires
 npm run e2e       # parcours dans Chromium
                   # (première fois : npx playwright install chromium-headless-shell)
+npm run icons     # redessine les icônes de public/
 npm run build     # site et service worker dans dist/ (pas de mode hors ligne en développement)
 ```
 

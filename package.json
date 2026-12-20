@@ -7,6 +7,7 @@
     "dev:lan": "vite --mode lan --host --port 8443 --strictPort",
     "check": "tsc --noEmit",
     "test": "vitest run",
+    "icons": "node scripts/icons.mjs",
     "build": "tsc --noEmit && vite build",
     "e2e": "vite build --outDir node_modules/.cache/e2e && node e2e/parcours.mjs"
   },
