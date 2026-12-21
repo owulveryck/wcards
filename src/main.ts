@@ -88,14 +88,15 @@ async function savePlaces(id: string, places: Place[]): Promise<Card> {
   return next;
 }
 
-home.setup((card, from) => {
+function openCard(card: Card, from?: HTMLElement) {
   void checkout.present(card, from);
   void store.get<Usage>(USAGE).then((u) => store.set(USAGE, used(u ?? {}, card.id))).catch(() => {});
-});
+}
+home.setup(openCard);
 // L'ordre change à la fermeture seulement, jamais sous le doigt.
 checkout.setup(editor.openEditor, sharing.share, (card, changed) => {
   places.open(card.name, card.locations ?? [], here, async (next) => changed(await savePlaces(card.id, next)));
-}, (card) => isNear(card.locations, fresh(here)), () => void refresh(), home.order);
+}, (card) => isNear(card.locations, fresh(here)), () => void refresh(), home.order, openCard);
 editor.setup(
   async (card) => {
     await store.put(card);

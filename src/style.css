@@ -40,15 +40,23 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { font-weigh
 #search-box { margin: .4rem 0; }
 #empty { color: var(--soft); }
 /* Pile de cartes : seul l'en-tête dépasse, la dernière est entière. */
-#cards { --strip: 4.1rem; --height: 12rem; list-style: none; margin: .8rem 0; padding: 0; }
-#cards li + li { margin-top: calc(var(--strip) - var(--height)); }
-#cards li:has(:focus-visible) { position: relative; z-index: 1; }
-#cards button { width: 100%; height: var(--height); align-items: flex-start; justify-content: flex-start; gap: .75rem; padding: 0 1rem; text-align: left; line-height: 1.2;
+/* Pile de cartes */
+.stack { --strip: 4.1rem; --height: 12rem; list-style: none; margin: .8rem 0; padding: 0; }
+
+.stack li + li { margin-top: calc(var(--strip) - var(--height)); }
+
+.stack li:has(:focus-visible) { position: relative; z-index: 1; }
+
+.stack button { width: 100%; height: var(--height); align-items: flex-start; justify-content: flex-start; gap: .75rem; padding: 0 1rem; text-align: left; line-height: 1.2;
   color: var(--ink); background: var(--tile); border: 0; border-radius: 16px; box-shadow: 0 -1px 7px #0004, inset 0 1px #fff3; }
-#cards button > * { margin-top: calc(var(--strip) / 2); translate: 0 -50%; }
-#cards span { flex: 1; min-width: 0; font-size: 1.15rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-#cards small { flex: none; font-weight: 500; font-size: .85rem; }
-#cards img, #pass-head img { flex: none; height: 2.6rem; max-width: 6.5rem; object-fit: contain; padding: .25rem .4rem; background: #fff; border-radius: 9px; }
+
+.stack button > * { margin-top: calc(var(--strip) / 2); translate: 0 -50%; }
+
+.stack span { flex: 1; min-width: 0; font-size: 1.15rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+
+.stack small { flex: none; font-weight: 500; font-size: .85rem; }
+
+.stack img, #pass-head img { flex: none; height: 2.6rem; max-width: 6.5rem; object-fit: contain; padding: .25rem .4rem; background: #fff; border-radius: 9px; }
 .round { width: 46px; padding: 0; border-radius: 50%; color: var(--accent); background: var(--panel); border-color: var(--line); }
 .round svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; } #open-settings svg { stroke-width: 2; stroke-linejoin: round; }
 footer { margin-top: auto; padding-top: 1.5rem; } footer a { color: var(--soft); display: inline-block; padding: .6rem 0; }
@@ -58,7 +66,8 @@ dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin
 #form p { margin: 0; }
 #form label:not(.btn) { display: grid; gap: .3rem; font-weight: 600; } #form label input, #form select, #form textarea { font-weight: 400; }
 #payload:read-only { color: var(--soft); background: none; border-style: dashed; }
-#more { border-top: 1px solid var(--line); } #more summary { padding: .7rem 0; cursor: pointer; color: var(--accent); font-weight: 600; } #more label + label { margin-top: .9rem; }
+#more, #code-box { border-top: 1px solid var(--line); } #code-box label + label, #code-box button + label { margin-top: .9rem; } #code-box summary { padding: .7rem 0; cursor: pointer; color: var(--soft); font-weight: 600; overflow-wrap: anywhere; }
+#more summary { padding: .7rem 0; cursor: pointer; color: var(--accent); font-weight: 600; } #more label + label { margin-top: .9rem; }
 #form-status { color: var(--danger); }
 video { width: 100%; max-height: 45dvh; object-fit: cover; border-radius: 14px; background: #000; }
 #settings section { padding: 1rem 0; border-top: 1px solid var(--line); } #settings header { margin-bottom: .75rem; }
@@ -72,13 +81,13 @@ button:has(.ico), .btn:has(.ico) { gap: .6rem; } .wide { width: 100%; }
 .item.danger { color: var(--danger); background: var(--panel); border-color: var(--line); }
 dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; font-size: .9rem; } dd { margin: 0; overflow-wrap: anywhere; }
 /* Caisse : la carte en couleur, le code toujours en noir sur blanc pur. */
-#checkout { padding-inline: 0; } #checkout[open] { display: flex; flex-direction: column; }
+#checkout { padding-inline: 0; } #checkout[open] { display: flex; flex-direction: column; overflow-y: auto; }
 #checkout-body { display: grid; gap: .7rem; justify-items: center; width: 100%; max-width: 30rem; margin: 0 auto; }
-/* Les autres cartes, pliées en bas comme dans Cartes d'Apple : les toucher ramène à la pile. */
-#folded { display: block; flex: none; width: calc(min(30rem, 100%) - 1rem); height: auto; min-height: 0; margin: auto auto 0; padding: .8rem 0 0; background: none; border: 0; border-radius: 0; }
-#folded span { display: flex; align-items: center; height: 2.8rem; margin-top: -2.25rem; padding: 0 1rem; color: var(--ink); background: var(--tile); border-radius: 14px; box-shadow: 0 -1px 6px #0004, inset 0 1px #fff3; font-size: .95rem; }
-#folded span:first-child { margin-top: 0; }
+/* Les autres cartes dépassent en bas ; faire défiler les déroule. */
+#checkout-body { flex: none; }
+#others { flex: none; width: calc(min(30rem, 100%) - 1rem); margin: auto auto 0; padding-top: .9rem; } #others .stack { margin: 0; }
 #checkout-body > .row { width: 100%; padding: 0 .6rem; } #checkout-close { margin-right: auto; }
+.round .ico { width: 22px; stroke-width: 2; }
 #checkout-body p { margin: 0; padding: 0 1rem; text-align: center; }
 #pass { width: calc(100% - 1rem); padding: .5rem; color: var(--ink); background: var(--tile); border-radius: 18px; box-shadow: 0 2px 14px #0004; }
 #pass-head { display: flex; align-items: center; gap: .75rem; min-height: 3.4rem; padding: .1rem .5rem .5rem; } #pass-head h2 { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }

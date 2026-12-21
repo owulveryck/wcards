@@ -19,6 +19,25 @@ export function show(next: Card[], nextUsage: Usage, position: Place | undefined
   draw();
 }
 
+/** Une carte de la pile : couleur, logo, nom et distance. */
+export function tile(card: Card, onPick: (c: Card, from: HTMLElement) => void): HTMLLIElement {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  dress(b, card);
+  const label = document.createElement('span');
+  label.textContent = card.name;
+  b.append(label);
+  const far = nearest(card.locations, here);
+  if (far !== undefined) {
+    const s = document.createElement('small');
+    s.textContent = isNear(card.locations, here) ? 'À proximité' : away(far);
+    b.append(' ', s);
+  }
+  b.onclick = () => onPick(card, b);
+  li.append(b);
+  return li;
+}
+
 let sorted: Card[] = [];
 /** Toutes les cartes, la plus proche d'abord, sans tenir compte de la recherche. */
 export const order = () => sorted;
@@ -27,23 +46,7 @@ function draw() {
   const query = $<HTMLInputElement>('search').value;
   sorted = sortCards(cards, usage, Date.now(), here);
   const found = search(sorted, query);
-  $('cards').replaceChildren(...found.map((card) => {
-    const li = document.createElement('li');
-    const b = document.createElement('button');
-    dress(b, card);
-    const label = document.createElement('span');
-    label.textContent = card.name;
-    b.append(label);
-    const far = nearest(card.locations, here);
-    if (far !== undefined) {
-      const s = document.createElement('small');
-      s.textContent = isNear(card.locations, here) ? 'À proximité' : away(far);
-      b.append(' ', s);
-    }
-    b.onclick = () => open(card, b);
-    li.append(b);
-    return li;
-  }));
+  $('cards').replaceChildren(...found.map((card) => tile(card, open)));
   $('search-box').hidden = cards.length < 6 && !query;
   $('empty').textContent = !cards.length
     ? 'Aucune carte sur ce téléphone. Touchez + pour en ajouter une, ou importez un fichier de sauvegarde dans les réglages.'

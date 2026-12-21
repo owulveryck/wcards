@@ -131,6 +131,13 @@ function setCode(code: Code) {
   payload.readOnly = format.disabled = Boolean(exact);
   $('unlock').hidden = !exact;
   format.value = code.format;
+  summarize();
+}
+
+/** Le code est replié : son résumé suffit d'ordinaire. */
+function summarize() {
+  const label = format.selectedOptions[0]?.textContent ?? '';
+  $('code-summary').textContent = payload.value ? `Code : ${label} · ${payload.value}` : 'Code : à saisir si la carte n’a pas été scannée';
 }
 
 function addSwatch(value: string, label: string): HTMLInputElement {
@@ -156,6 +163,7 @@ function fill(c: Content) {
   customer.value = c.customerNumber ?? '';
   memo.value = c.note ?? '';
   $<HTMLDetailsElement>('more').open = Boolean(c.customerNumber || c.note);
+  $<HTMLDetailsElement>('code-box').open = false;
   locations = c.locations;
   showPlaces();
   stopSearch();
@@ -198,7 +206,7 @@ function pick(d: Decoded) {
 async function camera() {
   if (scan) return scan.abort();
   const ctl = (scan = new AbortController());
-  $('scan').textContent = 'Arrêter';
+  $('scan').lastElementChild!.textContent = 'Arrêter';
   $('choices').replaceChildren();
   status('Visez le code.');
   video.hidden = false;
@@ -216,7 +224,7 @@ async function camera() {
   } finally {
     scan = undefined;
     video.hidden = true;
-    $('scan').textContent = 'Scanner la carte';
+    $('scan').lastElementChild!.textContent = 'Scanner la carte';
   }
 }
 
@@ -278,6 +286,8 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
     });
   };
   name.addEventListener('input', () => {
+    // Une carte reçue en message se colle dans ce champ.
+    if (receive(name.value)) return;
     stopSearch();
     if (!logo && navigator.onLine) typing = setTimeout(() => void findLogo(false), 800);
   });
@@ -306,17 +316,11 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
     input.value = '';
   };
   // Une carte reçue peut être collée dans le champ du numéro.
-  payload.oninput = () => void receive(payload.value);
+  payload.oninput = () => void (receive(payload.value) || summarize());
+  format.onchange = summarize;
   $('unlock').onclick = () => {
     setCode({ format: format.value as CardFormat, payload: '' });
     payload.focus();
-  };
-  $('paste').onclick = async () => {
-    try {
-      if (!receive(await navigator.clipboard.readText())) status('Aucune carte dans le presse-papiers. Copiez le message reçu en entier.');
-    } catch {
-      status('Accès au presse-papiers refusé. Collez le message dans le champ du numéro.');
-    }
   };
   $('editor-close').onclick = () => dialog.close();
   dialog.onclose = () => {
@@ -345,7 +349,16 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
       color: swatches().find((i) => i.checked)?.value || undefined, locations, logo,
       logoSource: logo?.startsWith('data:') ? logoSource : undefined };
     const card = current;
-    const fail = (text: string) => void ($('form-status').textContent = text);
+    const fail = (text: string) => {
+      $('form-status').textContent = text;
+      if (name.value.trim()) $<HTMLDetailsElement>('code-box').open = true; // c'est le code qui pose problème
+    };
+    // Pas de maxlength sur le champ : une carte reçue en message doit pouvoir y être collée entière.
+    if (content.name.trim().length > 80) {
+      $('form-status').textContent = 'Enseigne trop longue : 80 caractères au plus.';
+      name.focus();
+      return;
+    }
     if (!content.name.trim() || !content.payload) {
       fail('Indiquez l’enseigne et le numéro.');
       (content.name.trim() ? payload : name).focus();

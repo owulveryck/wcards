@@ -2,7 +2,7 @@ import { readable, type Card } from '../data/card';
 import type { Barcode } from '../barcode/render';
 import { $, message, note } from './dom';
 import { dress } from './pass';
-import { automatic, ink } from './colors';
+import { tile } from './home';
 
 const dialog = $<HTMLDialogElement>('checkout');
 // L'encodeur pèse lourd : chargé à part, juste après l'affichage de l'accueil.
@@ -14,29 +14,24 @@ let lock: WakeLockSentinel | undefined;
 let current: Card | undefined;
 let near: (c: Card) => boolean = () => false;
 let others: () => Card[] = () => [];
+let pick: (c: Card) => void = () => {};
 
-/** Quelques autres cartes en pile pliée ; le dernier pli dit combien il y en a. */
+/** Les autres cartes, en pile sous celle-ci : on les déroule en faisant défiler. */
 function fold(card: Card) {
   const rest = others().filter((c) => c.id !== card.id);
-  const pile = $('folded');
-  pile.hidden = !rest.length;
-  const label = rest.length === 1 ? '1 autre carte' : `${rest.length} autres cartes`;
-  pile.setAttribute('aria-label', `Revenir à toutes les cartes (${label})`);
-  pile.replaceChildren(...rest.slice(0, 4).reverse().map((c, i, shown) => {
-    const s = document.createElement('span');
-    const color = c.color ?? automatic(c.name);
-    s.style.setProperty('--tile', color);
-    s.style.setProperty('--ink', ink(color));
-    if (i === shown.length - 1) s.textContent = label;
-    return s;
-  }));
+  $('others').hidden = !rest.length;
+  $('others-list').replaceChildren(...rest.map((c) => tile(c, () => {
+    current = undefined; // passer directement à cette carte
+    dialog.scrollTo({ top: 0 });
+    pick(c);
+  })));
 }
 
 /** Carte choisie à la main, sans lieu connu autour : proposer d'enregistrer celui-ci. */
 function suggest(card: Card) {
   const known = near(card);
   $('place-hint').hidden = known;
-  $('remember').textContent = known ? 'Gérer les lieux' : 'Enregistrer ce lieu';
+  $('remember').lastElementChild!.textContent = known ? 'Gérer les lieux' : 'Enregistrer ce lieu';
 }
 
 async function keepAwake() {
@@ -61,8 +56,10 @@ async function draw() {
   $('checkout-info').textContent = 'Montez la luminosité de l’écran.';
   // Toute la place laissée par le reste de l'écran, code vide.
   const { paddingTop, paddingBottom } = getComputedStyle(dialog);
-  const pile = $('folded');
-  const free = dialog.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - $('checkout-body').offsetHeight - (pile.hidden ? 0 : pile.offsetHeight + 12);
+  // Le haut de la carte suivante dépasse en bas de l'écran, invitant à faire défiler.
+  const pile = $('others');
+  const peek = pile.hidden ? 0 : parseFloat(getComputedStyle(document.documentElement).fontSize) * 5;
+  const free = dialog.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - $('checkout-body').offsetHeight - peek;
   const l = layout(shown, $('panel').clientWidth, Math.max(free, 160), devicePixelRatio);
   box.innerHTML = shown.svg; // produit par bwip-js, sans texte de l'utilisateur
   const svg = box.querySelector('svg')!;
@@ -125,10 +122,11 @@ export async function present(card: Card, from?: HTMLElement): Promise<void> {
   }
 }
 
-export function setup(onEdit: (c: Card) => void, onShare: (c: Card) => void, onPlaces: (c: Card, changed: (c: Card) => void) => void, isNear: (c: Card) => boolean, onClose: () => void, list: () => Card[]) {
+export function setup(onEdit: (c: Card) => void, onShare: (c: Card) => void, onPlaces: (c: Card, changed: (c: Card) => void) => void, isNear: (c: Card) => boolean, onClose: () => void, list: () => Card[], onPick: (c: Card) => void) {
   near = isNear;
   others = list;
-  $('checkout-close').onclick = $('folded').onclick = () => dialog.close();
+  pick = onPick;
+  $('checkout-close').onclick = () => dialog.close();
   $('edit').onclick = () => {
     const card = current;
     dialog.close();

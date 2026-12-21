@@ -39,48 +39,50 @@
   <button id="nearby" class="quiet" hidden>Afficher d’abord les magasins proches</button>
   <p id="nearby-status" role="status"></p>
   <p id="empty" role="status"></p>
-  <ul id="cards"></ul>
+  <ul id="cards" class="stack"></ul>
   <footer><a href="confidentialite.html">Confidentialité</a></footer>
 </main>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="form">
-    <header><h2 id="editor-title"></h2><button type="button" id="editor-close" class="quiet">Annuler</button></header>
+    <header><h2 id="editor-title"></h2><button type="button" id="editor-close" class="round" aria-label="Annuler" title="Annuler"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
     <div class="row">
-      <button type="button" id="scan">Scanner la carte</button>
-      <label class="btn quiet">Choisir une photo<input id="photo" type="file" accept="image/*"></label>
-      <button type="button" id="paste" class="quiet">Coller une carte reçue</button>
+      <button type="button" id="scan"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Scanner la carte</span></button>
+      <label class="btn quiet"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg>Choisir une photo<input id="photo" type="file" accept="image/*"></label>
     </div>
     <video id="video" playsinline muted hidden></video>
     <p id="scan-status" role="status"></p>
     <div id="choices" class="row"></div>
-    <label>Enseigne <input id="name" maxlength="80" autocomplete="off" enterkeyhint="done"></label>
+    <label>Enseigne <input id="name" autocomplete="off" enterkeyhint="done"></label>
     <div id="logo-found" hidden><p>Est-ce son logo ? Touchez-le pour l’utiliser.</p><div id="logo-candidates"></div></div>
-    <label>Numéro ou contenu du code <input id="payload" maxlength="4096" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
-    <button type="button" id="unlock" class="quiet" hidden>Saisir un autre numéro</button>
-    <label>Type de code <select id="format"></select></label>
     <fieldset id="logo">
       <legend>Logo</legend>
       <div id="logo-preview"></div>
       <div class="row">
-        <button type="button" id="logo-search" class="quiet">Chercher d’après le nom</button>
-        <label class="btn quiet">Choisir une image<input id="logo-file" type="file" accept="image/*"></label>
-        <button type="button" id="logo-remove" class="quiet" hidden>Retirer le logo</button>
+        <button type="button" id="logo-search" class="quiet"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.4-4.4"/></svg>Chercher d’après le nom</button>
+        <label class="btn quiet"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></svg>Choisir une image<input id="logo-file" type="file" accept="image/*"></label>
+        <button type="button" id="logo-remove" class="quiet" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4h6v3"/></svg>Retirer le logo</button>
       </div>
       <div id="logo-link"><label><span class="sr">Adresse web du logo</span><input id="logo-url" type="url" placeholder="ou adresse web : https://…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
-        <button type="button" id="logo-fetch" class="quiet">Utiliser</button></div>
+        <button type="button" id="logo-fetch" class="quiet"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Utiliser</button></div>
       <p id="logo-status" role="status"></p>
     </fieldset>
     <fieldset><legend>Couleur</legend><div id="colors"></div></fieldset>
-    <fieldset><legend>Lieux</legend><div id="places"><span id="places-count"></span> <button type="button" id="manage-places" class="quiet">Gérer les lieux</button></div></fieldset>
+    <fieldset><legend>Lieux</legend><div id="places"><span id="places-count"></span> <button type="button" id="manage-places" class="quiet"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Gérer les lieux</button></div></fieldset>
     <details id="more">
       <summary>Plus d’informations</summary>
       <label>Numéro client, s’il diffère du code <input id="customer" maxlength="64" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
       <label>Note personnelle <textarea id="memo" maxlength="500" rows="3"></textarea></label>
     </details>
+    <details id="code-box">
+      <summary id="code-summary">Code</summary>
+      <label>Numéro ou contenu du code <input id="payload" maxlength="4096" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
+      <button type="button" id="unlock" class="quiet" hidden>Saisir un autre numéro</button>
+      <label>Type de code <select id="format"></select></label>
+    </details>
     <p id="form-status" role="alert"></p>
-    <button id="save">Enregistrer</button>
-    <button type="button" id="delete" class="danger" hidden>Supprimer cette carte</button>
+    <button id="save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>Enregistrer</button>
+    <button type="button" id="delete" class="danger" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4h6v3"/></svg>Supprimer cette carte</button>
   </form>
 </dialog>
 
@@ -116,16 +118,16 @@
 
 <dialog id="checkout" aria-labelledby="checkout-name">
   <div id="checkout-body">
-    <div class="row"><button id="checkout-close">Fermer</button><button id="share" class="quiet">Partager</button><button id="edit" class="quiet">Modifier</button></div>
+    <div class="row"><button id="checkout-close" class="round" aria-label="Fermer" title="Fermer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button id="share" class="round" aria-label="Partager" title="Partager"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8.5 6.5 12 3l3.5 3.5"/><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/></svg></button><button id="edit" class="round" aria-label="Modifier" title="Modifier"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></svg></button></div>
     <div id="pass">
       <div id="pass-head"></div>
       <div id="panel"><div id="code"></div><p id="number"></p></div>
     </div>
     <p id="checkout-info"></p>
     <p id="place-hint">En magasin ? Enregistrez ce lieu : la carte s’affichera d’elle-même la prochaine fois.</p>
-    <button id="remember" class="quiet"></button>
+    <button id="remember" class="quiet"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span></span></button>
   </div>
-  <button id="folded"></button>
+  <section id="others" aria-label="Autres cartes"><ul id="others-list" class="stack"></ul></section>
 </dialog>
 
 <dialog id="places-dialog" aria-labelledby="places-title">
@@ -142,7 +144,7 @@
   <p>Côte à côte : l’autre personne ouvre wcards, touche +, puis « Scanner la carte ».</p>
   <div id="share-code"></div>
   <label id="share-personal-box"><input id="share-personal" type="checkbox" checked> Avec ma note et mes lieux</label>
-  <p>À distance : envoyez-lui la carte, qu’elle collera au même endroit.</p>
+  <p>À distance : envoyez-lui la carte ; elle collera le message dans le champ « Enseigne » d’une nouvelle carte.</p>
   <p id="share-status" role="status"></p>
   <div class="row"><button id="sharing-close">Fermer</button><button id="send" class="quiet">Envoyer</button></div>
 </dialog>

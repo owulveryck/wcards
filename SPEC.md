@@ -103,14 +103,14 @@ Le dépôt et le site sont publics. Ils ne contiennent ni carte ni secret. Aucun
 
 - **Caméra** : démarrée par un geste, caméra arrière, décodage dans un Web Worker à environ 8 images/s, accepté après 2 lectures identiques. Arrêt en arrière-plan. Ne pas changer d'URL pendant le scan : iOS peut révoquer l'autorisation.
 - **Photo** : analysée sur l'appareil. Plusieurs codes trouvés : l'utilisateur choisit.
-- **Saisie** : format au choix, ou numéro seul.
+- **Saisie** : format au choix, ou numéro seul. Contenu et type du code sont repliés en bas du formulaire (« Code : … » les résume) : le scan les remplit d'ordinaire. Boutons à icône.
 - **Contrôle** : avant d'enregistrer, générer le code, le relire et comparer. Écart : avertir, et n'enregistrer que si l'utilisateur insiste. Doublon : demander confirmation.
 - Un contenu qu'un champ de saisie altérerait (binaire, GS1, retours à la ligne) est gardé à part et non modifiable ; on peut le remplacer.
 - Un format non pris en charge est signalé, jamais converti en silence.
 
 ### 8.2 Présenter en caisse
 
-- La carte touchée s'élève de la pile : couleur et logo en tête, puis un panneau `#FFFFFF` portant les barres `#000000` et le numéro en clair, même en thème sombre. Animation omise si l'utilisateur réduit les mouvements. Les autres cartes restent pliées en bas de l'écran ; les toucher ramène à la pile.
+- La carte touchée s'élève de la pile : couleur et logo en tête, puis un panneau `#FFFFFF` portant les barres `#000000` et le numéro en clair, même en thème sombre. Animation omise si l'utilisateur réduit les mouvements. Les autres cartes suivent en pile sous la carte ouverte : leur haut dépasse en bas de l'écran, faire défiler les déroule, en toucher une l'affiche. Boutons à icône : ✕ pour fermer, partage, crayon pour modifier.
 - Largeur de module **entière en pixels physiques**, 2 px CSS au moins. Un code 1D trop long est pivoté de 90° ; s'il reste trop dense, prévenir.
 - Wake Lock, redemandé au retour au premier plan.
 - Aucune API web ne règle la luminosité d'un iPhone : simple rappel, aucun faux réglage.
@@ -143,7 +143,7 @@ Le dépôt et le site sont publics. Ils ne contiennent ni carte ni secret. Aucun
 Le destinataire reçoit une **copie indépendante**, enregistrée sur son téléphone.
 
 - **Côte à côte** : l'application affiche un QR de partage ; l'autre personne le scanne avec la sienne. Sans réseau ni connexion.
-- **À distance** : partage iOS d'un texte, que le destinataire colle avec « Coller une carte reçue ».
+- **À distance** : partage iOS d'un texte, que le destinataire colle dans le champ « Enseigne » d'une nouvelle carte (pas de lecture du presse-papiers : iOS la refuse).
 - Format : `wcards:1:` suivi du JSON en base64url, sans `id` ni dates. Note et lieux inclus par défaut, avec une case pour les retirer. L'adresse web du logo est incluse et le destinataire télécharge l'image ; un logo venu du téléphone n'a pas d'adresse et n'est pas transmis. Entièrement validé, puis **confirmé par l'utilisateur** avant enregistrement.
 - Ne pas utiliser de lien : sur iPhone il s'ouvrirait dans Safari, dont le stockage est séparé de l'application installée.
 

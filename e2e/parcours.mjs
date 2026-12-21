@@ -81,6 +81,7 @@ try {
   const add = async (name, format, payload) => {
     await page.click('#add');
     await page.fill('#name', name);
+    await page.click('#code-box summary'); // le code est replié d'ordinaire
     await page.selectOption('#format', format);
     await page.fill('#payload', payload);
     await page.click('#save');
@@ -167,7 +168,7 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('#cards img')].filter((i) => i.complete && i.naturalWidth).length >= 2);
   for (const [name, payload] of [['Boulangerie', EAN], ['Épicerie du Marché', 'ABCDEFGHIJKLMNOPQ'], ['Cinéma', 'fidelite:00123']]) {
     await openCard(name);
-    await page.locator('#checkout[open] svg').waitFor();
+    await page.locator('#checkout[open] #code svg').waitFor();
     await page.waitForFunction(() => !document.getAnimations().length); // la carte s'élève de la pile
     const path = join(shots ?? dir, `caisse-${name.split(' ')[0]}.png`);
     await page.screenshot({ path });
@@ -274,13 +275,17 @@ try {
   await ctx.setGeolocation({ latitude: 48.857, longitude: 2.3522, accuracy: 10 });
   await page.reload();
   // Dans le magasin : sa carte s'ouvre seule, les autres pliées dessous.
-  await page.locator('#checkout[open] svg').waitFor();
+  await page.locator('#checkout[open] #code svg').waitFor();
   assert.equal(await page.locator('#checkout-name').innerText(), 'Librairie');
-  assert.equal(await page.locator('#folded span').count(), 4);
-  assert.match(await page.locator('#folded').innerText(), /5 autres cartes/);
+  assert.equal(await page.locator('#others-list button').count(), 5);
+  assert.ok(await page.locator('#others-list button').first().isVisible(), 'le haut de la carte suivante dépasse');
   await page.waitForFunction(() => !document.getAnimations().length);
   await shot('magasin');
-  await page.click('#folded');
+  // Défiler déroule les autres cartes ; en toucher une l'affiche à son tour.
+  await page.locator('#others-list button', { hasText: 'Boulangerie' }).click({ position: { x: 150, y: 30 } }); // seul le haut dépasse
+  await page.waitForFunction(() => document.querySelector('#checkout-name')?.textContent === 'Boulangerie' && document.querySelector('#checkout').scrollTop === 0);
+  await page.locator('#checkout[open] #code svg').waitFor();
+  await page.click('#checkout-close');
   await page.locator('#checkout').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.querySelector('#cards button')?.innerText.includes('proximité'));
   // Autorisation retirée : l'application marche, et ne repose pas la question seule.
@@ -342,13 +347,12 @@ try {
   await friend.locator('#cards button', { hasText: 'Cinéma' }).locator('img[src^="data:image"]').waitFor();
   // Même carte collée depuis un message : le doublon est signalé.
   await friend.click('#add');
-  await friend.evaluate((t) => navigator.clipboard.writeText(t), await page.evaluate(() => navigator.clipboard.readText()));
-  await friend.click('#paste');
+  await friend.fill('#name', await page.evaluate(() => navigator.clipboard.readText()));
   await friend.getByText('Carte « Boulangerie » reçue').waitFor();
   const asked = new Promise((r) => friend.once('dialog', (d) => { r(d.message()); void d.dismiss(); }));
   await friend.click('#save');
   assert.match(await asked, /déjà enregistré sous « Boulangerie »/);
-  await friend.fill('#payload', 'wcards:1:abc');
+  await friend.fill('#name', 'wcards:1:abc');
   await friend.getByText('Carte partagée incomplète ou abîmée').waitFor();
   await friend.click('#editor-close');
   // Code GS1 : contenu gardé à part, non modifiable, stocké à l'identique.
@@ -361,7 +365,7 @@ try {
   await friend.fill('#name', 'Pharmacie');
   await friend.click('#save');
   await friend.locator('#cards button', { hasText: 'Pharmacie' }).click({ position: { x: 150, y: 30 } });
-  await friend.locator('#checkout[open] svg').waitFor();
+  await friend.locator('#checkout[open] #code svg').waitFor();
   const stored = await friend.evaluate(() => new Promise((r) => {
     indexedDB.open('wcards').onsuccess = (e) => { e.target.result.transaction('cards').objectStore('cards').getAll().onsuccess = (f) => r(f.target.result); };
   }));
@@ -397,7 +401,7 @@ try {
   await page.reload();
   // Toujours dans le magasin : la carte s'ouvre par-dessus le bandeau, qu'on retrouve en la refermant.
   await page.locator('#checkout[open]').waitFor();
-  await page.click('#folded');
+  await page.click('#checkout-close');
   await page.locator('#update').waitFor();
   await Promise.all([page.waitForEvent('load'), page.click('#apply-update')]);
   await tiles.first().waitFor();
