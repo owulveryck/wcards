@@ -42,6 +42,7 @@ export const contrast = (a: RGB, b: RGB) => {
 
 const SAME = 0.09; // en OKLab : deux teintes que l'œil confond sur une carte
 const NEUTRAL = 0.04; // chroma sous lequel une couleur est un gris
+const CLEAR = 0.05; // en OKLab : nuance du fond d'un logo, à effacer
 
 /** Couleurs du logo, de la plus présente à la moins présente, fond du logo à part. */
 function analyse({ data, width, height }: Pixels): { edge?: Cluster; clusters: Cluster[]; transparent: boolean; area: number } {
@@ -82,18 +83,24 @@ function analyse({ data, width, height }: Pixels): { edge?: Cluster; clusters: C
   });
   // Les bords adoucis (mélanges) et les détails épars ne sont pas des couleurs de la marque.
   const all = group(raw);
-  const anchors = edge ? [{ ...edge, weight: Infinity }, ...all] : all;
+  const bg = edge && { ...edge, weight: Infinity };
   const clusters = all
-    .filter((c) => c.weight >= total * 0.03 && !mixture(c, anchors))
+    .filter((c) => c.weight >= total * 0.03 && !mixture(c, all, bg))
     .map((c) => ({ ...c, weight: c.weight / (total || 1) }));
   // Part de l'image couverte par le dessin : faible pour un logo au trait, forte pour un aplat ou une photo.
   return { edge: edge && { ...edge, weight: 1 }, clusters, transparent, area: total / (width * height) };
 }
 
-/** Mélange de deux couleurs plus présentes : le bord adouci entre elles, pas une couleur de la marque. */
-function mixture(c: Cluster, all: Cluster[]): boolean {
+/**
+ * Mélange de deux couleurs : le bord adouci entre elles, pas une couleur de la
+ * marque. Entre deux couleurs du logo, il pèse bien moins qu'elles. Contre le
+ * fond, il peut peser autant que le dessin : un texte fin est surtout fait de bords.
+ */
+function mixture(c: Cluster, all: Cluster[], bg?: Cluster): boolean {
   const heavier = all.filter((o) => o !== c && o.weight > c.weight * 2);
-  return heavier.some((a) => heavier.some((b) => {
+  const pairs: [Cluster, Cluster][] = heavier.flatMap((a) => heavier.map((b): [Cluster, Cluster] => [a, b]));
+  if (bg) for (const o of all) if (o !== c && o.weight > c.weight / 2) pairs.push([bg, o]);
+  return pairs.some(([a, b]) => {
     if (a === b) return false;
     const ab = a.rgb.map((v, k) => b.rgb[k]! - v);
     const len = ab.reduce((s, v) => s + v * v, 0);
@@ -101,7 +108,7 @@ function mixture(c: Cluster, all: Cluster[]): boolean {
     const t = ab.reduce((s, v, k) => s + v * (c.rgb[k]! - a.rgb[k]!), 0) / len;
     if (t <= 0.1 || t >= 0.9) return false;
     return dist(oklab(a.rgb.map((v, k) => v + t * ab[k]!) as RGB), c.lab) < SAME / 2;
-  }));
+  });
 }
 
 function group(items: Cluster[]): Cluster[] {
@@ -125,7 +132,8 @@ export function propose(px: Pixels): BrandStyle {
   const colors = clusters.filter(isColor);
   // 1. Logo opaque sur un fond qui n'est pas blanc (IKEA, Jardiland, un beige) : ce fond est la carte.
   if (edge && !isWhite(edge)) {
-    const accent = clusters.find((c) => dist(c.lab, edge.lab) > 0.15 && c.weight > 0.08 && !isWhite(c));
+    // Le liseré est une seconde couleur de la marque : un gris ou le noir du texte n'en est pas une.
+    const accent = colors.find((c) => dist(c.lab, edge.lab) > 0.15 && c.weight > 0.08);
     return { color: hex(edge.rgb), ...(accent && { accent: hex(accent.rgb) }), logoOn: 'none', why: 'Fond du logo' };
   }
   // 2. Logo d'une seule couleur : la carte prend cette couleur, le logo passe en blanc ou noir.
@@ -167,6 +175,22 @@ export function silhouette(px: Pixels, color: RGB): Pixels {
     let k = a / 255;
     if (!transparent && edge) k *= Math.min(1, dist(oklab([px.data[i]!, px.data[i + 1]!, px.data[i + 2]!]), edge.lab) / span);
     out[i] = color[0]; out[i + 1] = color[1]; out[i + 2] = color[2]; out[i + 3] = Math.round(k * 255);
+  }
+  return { data: out, width: px.width, height: px.height };
+}
+
+/**
+ * Logo posé sans pastille : son fond devient transparent, bordure et nuances
+ * proches comprises, pour qu'aucun cadre ne se voie sur la carte. Les bords
+ * adoucis deviennent semi-transparents. Un logo déjà transparent est rendu tel quel.
+ */
+export function knockout(px: Pixels): Pixels {
+  const { edge, transparent } = analyse(px);
+  if (transparent || !edge) return px;
+  const out = new Uint8ClampedArray(px.data);
+  for (let i = 0; i < out.length; i += 4) {
+    const d = dist(oklab([out[i]!, out[i + 1]!, out[i + 2]!]), edge.lab);
+    out[i + 3] = Math.round(out[i + 3]! * Math.min(1, Math.max(0, (d - CLEAR) / (SAME * 1.5 - CLEAR))));
   }
   return { data: out, width: px.width, height: px.height };
 }

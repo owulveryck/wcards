@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, propose, rgb, silhouette, type Pixels } from './brand';
+import { contrast, knockout, propose, rgb, silhouette, type Pixels } from './brand';
 
 type C = [number, number, number, number];
 /** Image w×h : fond, puis rectangles [x, y, w, h, couleur]. */
@@ -19,9 +19,18 @@ describe('identité tirée du logo', () => {
     const s = propose(img(100, 40, BLUE, [[10, 10, 80, 20, YELLOW]]));
     expect(s).toMatchObject({ color: '#0058a3', accent: '#ffdb00', logoOn: 'none' });
   });
-  it('logo opaque sur fond clair teinté (beige) : ce fond, le texte foncé en liseré', () => {
+  it('logo opaque sur fond clair teinté (beige) : ce fond, sans liseré pour un texte foncé', () => {
     const s = propose(img(100, 40, [230, 223, 215, 255], [[10, 10, 80, 20, [37, 36, 26, 255]]]));
-    expect(s).toMatchObject({ color: '#e6dfd7', accent: '#25241a', logoOn: 'none' });
+    expect(s).toMatchObject({ color: '#e6dfd7', logoOn: 'none' });
+    expect(s.accent).toBeUndefined();
+  });
+  it('texte fin sur fond beige (Auguste et Ferdinand) : le bord adouci, aussi lourd que le texte, n’est pas un liseré gris', () => {
+    // Bordure plus claire, texte foncé de 2 px, entouré d'un mélange texte-fond de même surface.
+    const rects: [number, number, number, number, C][] = [];
+    for (let x = 10; x < 90; x += 8) rects.push([x, 10, 6, 20, [178, 173, 164, 255]], [x + 2, 10, 2, 20, [37, 36, 26, 255]]);
+    const s = propose(img(100, 40, [234, 227, 220, 255], [[2, 2, 96, 36, [229, 222, 214, 255]], ...rects]));
+    expect(s.logoOn).toBe('none');
+    expect(s.accent).toBeUndefined();
   });
   it('logo d’une seule couleur sur transparent (Sephora) : carte de cette couleur, logo redessiné', () => {
     expect(propose(img(100, 20, T, [[5, 7, 90, 6, BLACK]]))).toMatchObject({ color: '#000000', logoOn: 'mono' });
@@ -72,5 +81,18 @@ describe('silhouette', () => {
     const s = silhouette(img(4, 4, T, [[1, 1, 2, 2, [0, 0, 0, 128]], [2, 2, 1, 1, BLACK]]), [255, 255, 255]);
     expect(s.data[23]).toBe(128);
     expect(s.data[43]).toBe(255);
+  });
+});
+
+describe('fond effacé', () => {
+  it('efface le fond, sa bordure plus claire et ses nuances ; garde le dessin plein', () => {
+    const k = knockout(img(20, 10, [238, 231, 225, 255], [[2, 2, 16, 6, [229, 222, 214, 255]], [8, 4, 4, 2, [37, 36, 26, 255]]]));
+    const alpha = (x: number, y: number) => k.data[(y * 20 + x) * 4 + 3];
+    expect([alpha(0, 0), alpha(3, 3), alpha(9, 4)]).toEqual([0, 0, 255]);
+    expect([...k.data.slice((4 * 20 + 9) * 4, (4 * 20 + 9) * 4 + 3)]).toEqual([37, 36, 26]);
+  });
+  it('rend tel quel un logo déjà transparent', () => {
+    const px = img(4, 4, T, [[1, 1, 2, 2, RED]]);
+    expect(knockout(px)).toBe(px);
   });
 });
