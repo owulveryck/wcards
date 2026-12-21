@@ -289,6 +289,11 @@ try {
   // Défiler déroule les autres cartes ; en toucher une l'affiche à son tour.
   await page.locator('#others-list button', { hasText: 'Boulangerie' }).click({ position: { x: 150, y: 30 } }); // seul le haut dépasse
   await page.waitForFunction(() => document.querySelector('#checkout-name')?.textContent === 'Boulangerie' && document.querySelector('#checkout').scrollTop === 0);
+  // Mauvaise carte ouverte : la bonne reçoit le lieu actuel.
+  assert.equal(await page.locator('#fix-place').isVisible(), true, 'correction proposée après changement de carte');
+  await page.click('#fix-place');
+  await page.getByText('Lieu ajouté à cette carte.').waitFor();
+  assert.equal(await page.locator('#fix-box').isVisible(), false);
   await page.locator('#checkout[open] #code svg').waitFor();
   await page.click('#checkout-close');
   await page.locator('#checkout').waitFor({ state: 'hidden' });

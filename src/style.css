@@ -89,6 +89,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; font-size
 #checkout-body > .row { width: 100%; padding: 0 .6rem; } #checkout-close { margin-right: auto; }
 .round .ico { width: 22px; stroke-width: 2; }
 #checkout-body p { margin: 0; padding: 0 1rem; text-align: center; }
+#fix-box { display: grid; gap: .5rem; justify-items: center; }
 #pass { width: calc(100% - 1rem); padding: .5rem; color: var(--ink); background: var(--tile); border-radius: 18px; box-shadow: 0 2px 14px #0004; }
 #pass-head { display: flex; align-items: center; gap: .75rem; min-height: 3.4rem; padding: .1rem .5rem .5rem; } #pass-head h2 { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; }
 #panel { display: grid; justify-items: center; padding: .8rem 0; color: #000; background: #fff; border-radius: 11px; overflow: hidden; }

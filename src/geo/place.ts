@@ -41,6 +41,26 @@ export const away = (m: number) =>
 export const fresh = (fix: Fix | undefined, now = Date.now()): Fix | undefined => (fix && now - fix.at < MAX_AGE ? fix : undefined);
 
 /** Ajoute un magasin, arrondi à environ 10 m. undefined s'il est déjà connu. */
+/** Sous ce rayon, un lieu enregistré est le même endroit, à corriger plutôt qu'à doubler. */
+export const ADJUST = 50; // m
+
+/**
+ * « Le magasin est ici » : le lieu de la carte à moins de ADJUST est déplacé sur la
+ * position actuelle, son nom gardé ; sinon un lieu est ajouté.
+ */
+export function adjust(places: Place[] = [], here: Place): { places: Place[]; replaced: boolean } {
+  const round = (v: number) => Math.round(v * 1e4) / 1e4;
+  const spot: Place = { lat: round(here.lat), lng: round(here.lng) };
+  const d = places.map((p) => distance(p, here));
+  const i = d.indexOf(Math.min(...d));
+  if (i >= 0 && d[i]! <= ADJUST) {
+    const name = places[i]!.name;
+    return { places: places.map((p, k) => (k === i ? { ...spot, ...(name && { name }) } : p)), replaced: true };
+  }
+  if (places.length >= MAX_PLACES) throw new PlaceError(`${MAX_PLACES} lieux au maximum : supprimez-en un d’abord`);
+  return { places: [...places, spot], replaced: false };
+}
+
 export function remember(places: Place[] = [], here: Place): Place[] | undefined {
   if (places.some((p) => distance(p, here) < SAME_SHOP)) return undefined;
   const round = (v: number) => Math.round(v * 1e4) / 1e4;

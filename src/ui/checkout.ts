@@ -15,6 +15,9 @@ let current: Card | undefined;
 let near: (c: Card) => boolean = () => false;
 let others: () => Card[] = () => [];
 let pick: (c: Card) => void = () => {};
+/** Carte ouverte seule à l'arrivée. En choisir une autre ensuite signale une erreur de lieu. */
+let autoId: string | undefined;
+let fixPlace: (c: Card) => Promise<{ card: Card; replaced: boolean }> = () => Promise.reject(new Error('indisponible'));
 
 /** Les autres cartes, en pile sous celle-ci : on les déroule en faisant défiler. */
 function fold(card: Card) {
@@ -91,9 +94,12 @@ async function lift(from: HTMLElement | undefined) {
   await t.updateCallbackDone;
 }
 
-export async function present(card: Card, from?: HTMLElement): Promise<void> {
+export async function present(card: Card, from?: HTMLElement, auto = false): Promise<void> {
   if (current) return; // double tapotement pendant l'animation
   current = card;
+  if (auto) autoId = card.id;
+  $('fix-box').hidden = !autoId || autoId === card.id;
+  $('fix-status').textContent = '';
   shown = undefined;
   dress($('pass-head'), card);
   $('pass').style.cssText = $('pass-head').style.cssText;
@@ -122,10 +128,34 @@ export async function present(card: Card, from?: HTMLElement): Promise<void> {
   }
 }
 
-export function setup(onEdit: (c: Card) => void, onShare: (c: Card) => void, onPlaces: (c: Card, changed: (c: Card) => void) => void, isNear: (c: Card) => boolean, onClose: () => void, list: () => Card[], onPick: (c: Card) => void) {
+export function setup(onEdit: (c: Card) => void, onShare: (c: Card) => void, onPlaces: (c: Card, changed: (c: Card) => void) => void, isNear: (c: Card) => boolean, onClose: () => void, list: () => Card[], onPick: (c: Card) => void, onFix: typeof fixPlace) {
   near = isNear;
   others = list;
   pick = onPick;
+  fixPlace = onFix;
+  $('fix-place').onclick = async () => {
+    const card = current;
+    if (!card) return;
+    $<HTMLButtonElement>('fix-place').disabled = true;
+    $('fix-status').textContent = 'Recherche de votre position…';
+    try {
+      const done = await fixPlace(card);
+      if (current?.id !== card.id) return;
+      current = done.card;
+      autoId = undefined; // corrigé : ne plus le proposer
+      $('fix-box').hidden = true;
+      suggest(done.card);
+      $('fix-status').textContent = done.replaced ? 'Lieu de ce magasin corrigé.' : 'Lieu ajouté à cette carte.';
+    } catch (e) {
+      $('fix-status').textContent = `${message(e)}.`;
+    } finally {
+      $<HTMLButtonElement>('fix-place').disabled = false;
+    }
+  };
+  // Une nouvelle visite repart de zéro.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) autoId = undefined;
+  });
   $('checkout-close').onclick = () => dialog.close();
   $('edit').onclick = () => {
     const card = current;

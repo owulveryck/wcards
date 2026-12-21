@@ -1,7 +1,7 @@
 import { used, type Usage } from './data/order';
 import { store } from './data/store';
 import { edit, type Card } from './data/card';
-import { allowed, fresh, isNear, pickShop, locate, PlaceError, type Fix, type Place } from './geo/place';
+import { adjust, allowed, fresh, isNear, MAX_ACCURACY, pickShop, locate, PlaceError, type Fix, type Place } from './geo/place';
 import { registerWorker } from './pwa/register';
 import * as checkout from './ui/checkout';
 import { $, message, note } from './ui/dom';
@@ -76,7 +76,7 @@ async function followPosition() {
 async function showNearest() {
   if (touched || document.querySelector('dialog[open]')) return;
   const card = pickShop(home.order(), fresh(here));
-  if (card) await checkout.present(card);
+  if (card) await checkout.present(card, undefined, true);
 }
 
 $('nearby').onclick = async () => {
@@ -107,7 +107,14 @@ home.setup(openCard);
 // L'ordre change à la fermeture seulement, jamais sous le doigt.
 checkout.setup(editor.openEditor, sharing.share, (card, changed) => {
   places.open(card.name, card.locations ?? [], here, async (next) => changed(await savePlaces(card.id, next)));
-}, (card) => isNear(card.locations, fresh(here)), () => void refresh(), home.order, openCard);
+}, (card) => isNear(card.locations, fresh(here)), () => void refresh(), home.order, openCard, async (card) => {
+  // Le magasin est ici : corriger son lieu sur cette carte, ou en ajouter un.
+  const fix = await findPosition(0);
+  if (fix.accuracy > MAX_ACCURACY) throw new PlaceError('Position trop imprécise. Réessayez près de l’entrée');
+  const now = (await store.all()).find((c) => c.id === card.id) ?? card;
+  const { places: next, replaced } = adjust(now.locations, fix);
+  return { card: await savePlaces(card.id, next), replaced };
+});
 editor.setup(
   async (card) => {
     await store.put(card);

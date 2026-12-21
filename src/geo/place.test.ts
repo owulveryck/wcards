@@ -3,7 +3,7 @@ import { fromText, toFile } from '../data/backup';
 import { edit, newCard, parseCard } from '../data/card';
 import { sortCards } from '../data/order';
 import { COLORS, automatic, ink } from '../ui/colors';
-import { away, distance, fresh, isNear, MAX_PLACES, nearest, pickShop, remember, type Place } from './place';
+import { adjust, away, distance, fresh, isNear, MAX_PLACES, nearest, pickShop, remember, type Place } from './place';
 
 const paris = { lat: 48.8566, lng: 2.3522 };
 const north = (m: number): Place => ({ lat: paris.lat + m / 111_195, lng: paris.lng });
@@ -87,5 +87,23 @@ describe('carte ouverte seule', () => {
     const cards = [shop('a', 100), shop('b', 110), shop('c', 200)];
     expect(pickShop(cards, here, () => 0)?.name).toBe('a');
     expect(pickShop(cards, here, () => 0.99)?.name).toBe('b');
+  });
+});
+
+describe('le magasin est ici', () => {
+  const at = (m: number): Place => ({ lat: 48.8566 + m / 111_195, lng: 2.3522 });
+  it('corrige un lieu à quelques mètres, nom gardé', () => {
+    const r = adjust([{ ...at(30), name: 'Centre' }, at(2000)], at(0));
+    expect(r.replaced).toBe(true);
+    expect(r.places).toEqual([{ lat: 48.8566, lng: 2.3522, name: 'Centre' }, at(2000)]);
+  });
+  it('ajoute au-delà', () => {
+    const r = adjust([at(120)], at(0));
+    expect(r.replaced).toBe(false);
+    expect(r.places).toHaveLength(2);
+    expect(adjust(undefined, at(0)).places).toEqual([{ lat: 48.8566, lng: 2.3522 }]);
+  });
+  it('refuse un lieu de trop', () => {
+    expect(() => adjust(Array.from({ length: MAX_PLACES }, (_, k) => at(1000 * (k + 1))), at(0))).toThrow();
   });
 });
