@@ -3,7 +3,7 @@ import { fromText, toFile } from '../data/backup';
 import { edit, newCard, parseCard } from '../data/card';
 import { sortCards } from '../data/order';
 import { COLORS, automatic, ink } from '../ui/colors';
-import { away, distance, fresh, isNear, MAX_PLACES, nearest, remember, type Place } from './place';
+import { away, distance, fresh, isNear, MAX_PLACES, nearest, pickShop, remember, type Place } from './place';
 
 const paris = { lat: 48.8566, lng: 2.3522 };
 const north = (m: number): Place => ({ lat: paris.lat + m / 111_195, lng: paris.lng });
@@ -69,5 +69,23 @@ describe('couleurs', () => {
     for (const c of Object.keys(COLORS)) expect(ink(c)).toBe('#fff');
     expect(ink('#ffff00')).toBe('#000');
     expect(COLORS).toHaveProperty(automatic('Épicerie'));
+  });
+});
+
+describe('carte ouverte seule', () => {
+  const at = (m: number): Place => ({ lat: 48.8566 + m / 111_195, lng: 2.3522 }); // m mètres au nord
+  const here = at(0);
+  const shop = (name: string, m?: number): { name: string; locations?: Place[] } => ({ name, ...(m !== undefined && { locations: [at(m)] }) });
+  it('le magasin le plus proche', () => {
+    expect(pickShop([shop('loin', 200), shop('près', 50), shop('sans lieu')], here)?.name).toBe('près');
+  });
+  it('aucune au-delà de 300 m', () => {
+    expect(pickShop([shop('voisin', 400)], here)).toBeUndefined();
+    expect(pickShop([shop('a', 10)], undefined)).toBeUndefined();
+  });
+  it('au hasard à égale distance', () => {
+    const cards = [shop('a', 100), shop('b', 110), shop('c', 200)];
+    expect(pickShop(cards, here, () => 0)?.name).toBe('a');
+    expect(pickShop(cards, here, () => 0.99)?.name).toBe('b');
   });
 });

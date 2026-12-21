@@ -5,6 +5,17 @@ export const NEAR = 1000; // m
 const SAME_SHOP = 300; // m : d'un bout à l'autre d'un hypermarché et de son parking
 /** Assez près pour être dans le magasin : sa carte s'ouvre seule. Plus large, elle s'ouvrirait chez soi. */
 export const IN_SHOP = SAME_SHOP;
+/** Écart sous lequel deux magasins sont à égale distance : l'incertitude d'un lieu enregistré. */
+export const TIE = 25; // m
+
+/** La carte à ouvrir seule : le magasin le plus proche à moins de IN_SHOP ; à égalité, au hasard. */
+export function pickShop<T extends { locations?: Place[] }>(cards: T[], here: Place | undefined, random = Math.random): T | undefined {
+  const near = cards.map((c) => ({ c, d: nearest(c.locations, here) ?? Infinity })).filter((x) => x.d <= IN_SHOP);
+  if (!near.length) return undefined;
+  const best = Math.min(...near.map((x) => x.d));
+  const tied = near.filter((x) => x.d - best <= TIE);
+  return tied[Math.floor(random() * tied.length)]!.c;
+}
 export const MAX_PLACES = 30; // grandes enseignes : un tri sur 30 lieux par carte reste instantané
 /** Au-delà, on a pu changer de magasin : mieux vaut l'ordre habituel qu'un ordre faux. */
 const MAX_AGE = 10 * 60_000;

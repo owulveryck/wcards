@@ -1,7 +1,7 @@
 import { used, type Usage } from './data/order';
 import { store } from './data/store';
 import { edit, type Card } from './data/card';
-import { allowed, fresh, IN_SHOP, isNear, nearest, locate, PlaceError, type Fix, type Place } from './geo/place';
+import { allowed, fresh, isNear, pickShop, locate, PlaceError, type Fix, type Place } from './geo/place';
 import { registerWorker } from './pwa/register';
 import * as checkout from './ui/checkout';
 import { $, message, note } from './ui/dom';
@@ -75,8 +75,8 @@ async function followPosition() {
 /** Dans un magasin connu, sa carte s'ouvre seule, les autres pliées dessous. Jamais sous le doigt. */
 async function showNearest() {
   if (touched || document.querySelector('dialog[open]')) return;
-  const card = home.order()[0]; // les cartes à lieu viennent d'abord, la plus proche en tête
-  if (card && (nearest(card.locations, fresh(here)) ?? Infinity) <= IN_SHOP) await checkout.present(card);
+  const card = pickShop(home.order(), fresh(here));
+  if (card) await checkout.present(card);
 }
 
 $('nearby').onclick = async () => {
