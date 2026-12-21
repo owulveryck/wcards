@@ -2,6 +2,8 @@ import { FORMATS, type Format } from '../barcode/formats';
 import { MAX_PLACES, type Place } from '../geo/place';
 
 export type CardFormat = Format | 'MANUAL_NUMBER';
+/** none : logo posé tel quel sur le fond ; mono : redessiné dans la couleur du texte. Absent : pastille blanche. */
+export type LogoOn = 'none' | 'mono';
 
 /** Ce qu'il faut pour redessiner un code à l'identique. */
 export interface Code {
@@ -19,8 +21,12 @@ export interface Content extends Code {
   /** Numéro à dicter, s'il diffère du contenu du code. */
   customerNumber?: string;
   note?: string;
-  /** #rrggbb ; absente : couleur automatique. */
+  /** Fond, #rrggbb ; absente : couleur automatique. */
   color?: string;
+  /** Seconde couleur de l'enseigne, en liseré ; seulement avec color. */
+  accent?: string;
+  /** Pose du logo sur le fond ; seulement avec color. */
+  logoOn?: LogoOn;
   /** Magasins où la carte a servi. */
   locations?: Place[];
   /** Image copiée (data:) ou adresse https:. */
@@ -50,7 +56,7 @@ export function newCard(content: Content, now = new Date()): Card {
 export function edit(card: Card, content: Content, now = Date.now()): Card {
   const at = new Date(Math.max(now, Date.parse(card.updatedAt) + 1)).toISOString();
   // Les champs facultatifs non repris doivent disparaître, les champs inconnus rester.
-  const blank = { payloadEncoding: undefined, isGS1: undefined, customerNumber: undefined, note: undefined, color: undefined, locations: undefined, logo: undefined, logoSource: undefined };
+  const blank = { payloadEncoding: undefined, isGS1: undefined, customerNumber: undefined, note: undefined, color: undefined, accent: undefined, logoOn: undefined, locations: undefined, logo: undefined, logoSource: undefined };
   return compact({ ...card, ...blank, ...tidy(content), updatedAt: at });
 }
 
@@ -96,8 +102,15 @@ export function parseContent(c: Record<string, unknown>): Content {
   if (c.isGS1 !== undefined && typeof c.isGS1 !== 'boolean') throw new Error('Champ isGS1 invalide');
   const customerNumber = c.customerNumber === undefined ? undefined : text(c, 'customerNumber', 64);
   if (customerNumber && UNSAFE.test(customerNumber)) throw new Error('Champ customerNumber invalide');
-  const color = c.color === undefined ? undefined : text(c, 'color', 7);
-  if (color && !/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Champ color invalide');
+  const hex = (key: string) => {
+    const v = c[key] === undefined ? undefined : text(c, key, 7);
+    if (v && !/^#[0-9a-f]{6}$/i.test(v)) throw new Error(`Champ ${key} invalide`);
+    return v;
+  };
+  const color = hex('color');
+  const accent = hex('accent');
+  const logoOn = c.logoOn === undefined ? undefined : text(c, 'logoOn', 4);
+  if (logoOn && logoOn !== 'none' && logoOn !== 'mono') throw new Error('Champ logoOn invalide');
   const logo = c.logo === undefined ? undefined : text(c, 'logo', 400_000);
   if (logo && !LOGO_DATA.test(logo) && !isWebImage(logo)) throw new Error('Champ logo invalide');
   const logoSource = c.logoSource === undefined ? undefined : text(c, 'logoSource', 2048);
@@ -105,7 +118,8 @@ export function parseContent(c: Record<string, unknown>): Content {
   return compact<Content>({
     name, format, payload, payloadEncoding: c.payloadEncoding as 'base64' | undefined, isGS1: c.isGS1 || undefined,
     customerNumber, note: c.note === undefined ? undefined : text(c, 'note', 500),
-    color, logo, logoSource, locations: c.locations === undefined ? undefined : places(c.locations),
+    // Le style d'enseigne complète une couleur de fond ; sans elle, il n'a pas de sens.
+    color, accent: color && accent, logoOn: color ? logoOn as LogoOn | undefined : undefined, logo, logoSource, locations: c.locations === undefined ? undefined : places(c.locations),
   });
 }
 
@@ -121,6 +135,7 @@ export function parseCard(source: unknown): Card {
   const id = text(c, 'id', 36);
   if (!UUID.test(id)) throw new Error('Champ id invalide');
   // Un champ ajouté par une version plus récente est conservé à la réécriture.
-  const { isGS1: _, locations: __, ...rest } = c;
+  // Les champs connus ne viennent que de parseContent, qui peut en écarter (style sans couleur).
+  const { isGS1: _, locations: __, accent: ___, logoOn: ____, ...rest } = c;
   return { ...rest, ...parseContent(c), id, createdAt: date('createdAt'), updatedAt: date('updatedAt') };
 }

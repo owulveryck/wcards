@@ -9,6 +9,7 @@ let text = '';
 
 export async function share(card: Card) {
   current = card;
+  text = '';
   personal.checked = true;
   $('share-personal-box').hidden = !card.note && !card.locations?.length;
   dialog.showModal();
@@ -18,7 +19,9 @@ export async function share(card: Card) {
 async function draw() {
   const card = current;
   if (!card) return;
-  const data = encodeShare(card, personal.checked);
+  const mine = personal.checked;
+  const data = await encodeShare(card, mine);
+  if (current !== card || mine !== personal.checked) return; // changé entre-temps
   text = `Carte « ${card.name} », à coller dans wcards : ${data}`;
   $('sharing-title').textContent = `Partager « ${card.name} »`;
   $('share-status').textContent = lostLogo(card) ? 'Le logo n’est pas transmis : il vient de ce téléphone, pas du web.' : '';
@@ -27,7 +30,7 @@ async function draw() {
   try {
     const { render, layout } = await import('../barcode/render');
     const code = render({ format: 'QR_CODE', payload: data });
-    if (current !== card || data !== encodeShare(card, personal.checked)) return; // changé entre-temps
+    if (current !== card || mine !== personal.checked) return; // changé entre-temps
     const size = layout(code, dialog.clientWidth, innerHeight - 430, devicePixelRatio);
     if (size.tooSmall) throw new Error('trop dense');
     $('share-code').innerHTML = code.svg; // produit par bwip-js
@@ -43,6 +46,7 @@ export function setup() {
   personal.onchange = () => void draw();
   $('sharing-close').onclick = () => dialog.close();
   $('send').onclick = async () => {
+    if (!text) return; // encore en préparation
     try {
       if (navigator.share) await navigator.share({ text });
       else {

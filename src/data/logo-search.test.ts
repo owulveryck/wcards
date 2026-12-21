@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, type Hit } from './logo-search';
+import { choose, commonsFiles, type Hit } from './logo-search';
 
 const claim = (value: unknown, more = {}) => ({ rank: 'normal', mainsnak: { datavalue: { value } }, ...more });
 const entity = (name: string, logo?: string, site?: string) => ({
@@ -30,5 +30,13 @@ describe('recherche de logo', () => {
     };
     expect(choose('A', [hit('Q1', 'A'), hit('Q2', 'A'), hit('Q3', 'A'), hit('Q4', 'A')], e).map((f) => f.file)).toEqual(['mieux.svg']);
     expect(choose(' ', [hit('Q1', 'A')], e)).toEqual([]);
+  });
+  it('ne garde de Commons que les fichiers au nom de l’enseigne et marqués logo', () => {
+    const page = (title: string, url?: string) => ({ title, imageinfo: url ? [{ thumburl: `${url}?x=1` }] : [] });
+    expect(commonsFiles('Picard', [
+      page('File:Picard Surgelés Logo26.png', 'https://u/p.png'), page('File:Picard_logo.svg', 'https://u/q.png'),
+      page('File:Jean Picard portrait.jpg', 'https://u/r.png'), page('File:Picardie logo.svg', 'https://u/s.png'), page('File:Picard logo.svg'),
+    ])).toEqual([{ name: 'Picard Surgelés Logo26.png', url: 'https://u/p.png' }, { name: 'Picard logo.svg', url: 'https://u/q.png' }]);
+    expect(commonsFiles(' ', [page('File:logo.svg', 'https://u/l.png')])).toEqual([]);
   });
 });

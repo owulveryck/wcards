@@ -94,3 +94,35 @@ export function picture(logo: string, onFail: () => void = () => {}): HTMLImageE
   img.src = logo;
   return img;
 }
+
+/** Pixels d'un logo, pour en tirer des couleurs. Échoue si le site interdit leur lecture (CORS). */
+export async function pixels(logo: string): Promise<ImageData> {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.referrerPolicy = 'no-referrer';
+  img.src = logo;
+  try {
+    await img.decode();
+  } catch {
+    throw new LogoError('Ce logo ne se laisse pas analyser');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth || SIDE;
+  canvas.height = img.naturalHeight || SIDE;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  try {
+    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  } catch {
+    throw new LogoError('Ce logo ne se laisse pas analyser');
+  }
+}
+
+/** Image affichable de pixels calculés. */
+export function toDataUrl(px: { data: Uint8ClampedArray; width: number; height: number }): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = px.width;
+  canvas.height = px.height;
+  canvas.getContext('2d')!.putImageData(new ImageData(px.data as Uint8ClampedArray<ArrayBuffer>, px.width, px.height), 0, 0);
+  return canvas.toDataURL('image/png');
+}

@@ -1,7 +1,8 @@
 /**
  * Logos d'après le nom de l'enseigne. Wikidata donne le logo (P154), copiable
  * depuis Wikimedia Commons, ou à défaut le site officiel (P856), dont l'icône
- * ne peut être qu'affichée. Seul le nom saisi est envoyé.
+ * ne peut être qu'affichée. Commons est aussi fouillé directement : des logos y
+ * sont sans fiche Wikidata. Seul le nom saisi est envoyé.
  */
 export interface Candidate {
   name: string;
@@ -47,6 +48,22 @@ export function choose(query: string, hits: Hit[], entities: Record<string, Enti
   return scored.sort((a, b) => b.score - a.score).slice(0, MAX).map((s) => s.found);
 }
 
+interface Page { title: string; imageinfo?: { thumburl?: string }[] }
+const thumb = (p: Page) => p.imageinfo?.[0]?.thumburl?.replace(/\?.*$/, '');
+const fileName = (title: string) => title.replace(/^[^:]+:/, '').replace(/_/g, ' ');
+
+/** Fichiers Commons dont le titre porte le nom de l'enseigne et le mot logo. */
+export function commonsFiles(query: string, pages: Page[]): { name: string; url: string }[] {
+  const q = simple(query);
+  return pages.flatMap((p) => {
+    const name = fileName(p.title);
+    const words = ` ${simple(name)} `;
+    const url = thumb(p);
+    // « Logo26 » compte : seul le début du mot est exigé.
+    return q && url && words.includes(` ${q} `) && words.includes(' logo') ? [{ name, url }] : [];
+  });
+}
+
 async function api<T>(site: string, params: Record<string, string>, signal: AbortSignal): Promise<T> {
   const query = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params });
   const res = await fetch(`https://${site}/w/api.php?${query}`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal });
@@ -56,6 +73,17 @@ async function api<T>(site: string, params: Record<string, string>, signal: Abor
 }
 
 export async function searchLogos(name: string, signal: AbortSignal): Promise<Candidate[]> {
+  // Les deux recherches en même temps ; Commons seul suffit si Wikidata ne connaît pas l'enseigne.
+  const files = api<{ query?: { pages?: Page[] } }>('commons.wikimedia.org', {
+    action: 'query', generator: 'search', gsrnamespace: '6', gsrsearch: `${name} logo`, gsrlimit: '6', prop: 'imageinfo', iiprop: 'url', iiurlwidth: '250',
+  }, signal).then(({ query }) => commonsFiles(name, query?.pages ?? []), () => []);
+  const known = await fromWikidata(name, signal);
+  const seen = new Set(known.flatMap((c) => c.urls));
+  const extra = (await files).filter((f) => !seen.has(f.url)).map((f) => ({ name: f.name, detail: 'Wikimedia Commons', urls: [f.url] }));
+  return [...known, ...extra].slice(0, MAX);
+}
+
+async function fromWikidata(name: string, signal: AbortSignal): Promise<Candidate[]> {
   const { search } = await api<{ search?: Hit[] }>('www.wikidata.org',
     { action: 'wbsearchentities', search: name, language: 'fr', uselang: 'fr', type: 'item', limit: '10' }, signal);
   if (!search?.length) return [];
@@ -66,11 +94,11 @@ export async function searchLogos(name: string, signal: AbortSignal): Promise<Ca
   const thumbs = new Map<string, string>();
   if (files.length) {
     // L'adresse directe : la redirection de Special:FilePath interdit la copie depuis un navigateur.
-    const { query } = await api<{ query?: { pages?: { title: string; imageinfo?: { thumburl?: string }[] }[] } }>('commons.wikimedia.org',
+    const { query } = await api<{ query?: { pages?: Page[] } }>('commons.wikimedia.org',
       { action: 'query', titles: files.map((f) => `File:${f}`).join('|'), prop: 'imageinfo', iiprop: 'url', iiurlwidth: '250' }, signal);
     for (const p of query?.pages ?? []) {
-      const url = p.imageinfo?.[0]?.thumburl?.replace(/\?.*$/, '');
-      if (url) thumbs.set(p.title.replace(/^[^:]+:/, '').replace(/_/g, ' '), url);
+      const url = thumb(p);
+      if (url) thumbs.set(fileName(p.title), url);
     }
   }
   return found.flatMap(({ name: n, detail, file, host }) => {

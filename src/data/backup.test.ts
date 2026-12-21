@@ -52,8 +52,25 @@ describe('import', () => {
   });
 });
 
+describe('style d’enseigne', () => {
+  const styled = { ...a, color: '#0058A3', accent: '#ffdb00', logoOn: 'none' as const };
+  it('se garde, et disparaît sans couleur de fond', () => {
+    expect(fromText(file([styled])).cards[0]).toMatchObject({ accent: '#ffdb00', logoOn: 'none' });
+    const { cards } = fromText(file([{ ...styled, color: undefined }]));
+    expect(cards[0]).not.toHaveProperty('accent');
+    expect(cards[0]).not.toHaveProperty('logoOn');
+  });
+  it.each([['accent', 'jaune'], ['accent', '#fff'], ['logoOn', 'plate'], ['logoOn', 3]])('refuse %s = %s', (k, v) =>
+    expect(fromText(file([{ ...styled, [k]: v }])).invalid).toBe(1));
+  it('disparaît quand on le retire', () => {
+    const c = edit(newCard(styled), a);
+    expect(c).not.toHaveProperty('accent');
+    expect(c).not.toHaveProperty('logoOn');
+  });
+});
+
 describe('logo', () => {
-  it('n’est pas partagé si c’est une image copiée', () => expect(decodeShare(encodeShare(a))).not.toHaveProperty('logo'));
+  it('n’est pas partagé si c’est une image copiée', async () => expect(await decodeShare(await encodeShare(a))).not.toHaveProperty('logo'));
   it('disparaît quand on le retire', () => expect(edit(a, { ...a, logo: undefined })).not.toHaveProperty('logo'));
 });
 

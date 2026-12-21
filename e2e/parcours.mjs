@@ -49,7 +49,11 @@ try {
         Q2: { ...of('P154', 'Jardinerie logo.svg'), descriptions: { fr: { value: 'chaîne de magasins' } } },
       } });
     }
-    if (hostname === 'commons.wikimedia.org') return json({ query: { pages: [{ title: 'File:Jardinerie logo.svg', imageinfo: [{ thumburl: 'https://logos.test/libre.png?utm_source=x' }] }] } });
+    const jardinerie = { title: 'File:Jardinerie logo.svg', imageinfo: [{ thumburl: 'https://logos.test/libre.png?utm_source=x' }] };
+    // Recherche de fichiers : le même logo que Wikidata, qui ne doit pas être proposé deux fois.
+    if (hostname === 'commons.wikimedia.org' && searchParams.get('generator') === 'search')
+      return json({ query: { pages: searchParams.get('gsrsearch') === 'Jardinerie logo' ? [jardinerie] : [] } });
+    if (hostname === 'commons.wikimedia.org') return json({ query: { pages: [jardinerie] } });
     // Comme le vrai service : affichable, mais copie refusée.
     if (hostname === 'icons.duckduckgo.com') return r.resourceType() === 'image' ? route.fulfill({ body: logoPng, contentType: 'image/png' }) : route.abort();
     if (hostname !== 'logos.test') {
@@ -153,7 +157,15 @@ try {
   await page.click('#logo-search');
   await proposals.first().click();
   await logoStatus.getByText('Logo copié').waitFor();
+  assert.equal(await proposals.count(), 0);
   assert.match(await page.locator('#logo-preview img').getAttribute('src'), /^data:image/);
+  // Couleurs tirées du logo : proposées, appliquées au toucher seulement.
+  await page.locator('#brand-preview .tile').waitFor();
+  assert.equal(await page.locator('#colors :checked').inputValue(), '', 'rien n’est appliqué sans accord');
+  await shot('couleurs-proposees');
+  await page.click('#brand-apply');
+  assert.match(await page.locator('#colors :checked').inputValue(), /^#[0-9a-f]{6}$/);
+  assert.equal(await page.locator('#brand').isVisible(), false);
   await page.fill('#name', 'Inconnue');
   await page.click('#logo-search');
   await logoStatus.getByText('Aucun logo trouvé').waitFor();

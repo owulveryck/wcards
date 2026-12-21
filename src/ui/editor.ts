@@ -1,13 +1,15 @@
 import type { Decoded } from '../barcode/decode';
 import { FORMATS, LABELS } from '../barcode/formats';
 import { scanCamera, scanPhoto } from '../barcode/scanner';
-import { edit, newCard, readable, sameCard, type Card, type CardFormat, type Code, type Content } from '../data/card';
-import { embed, fromUrl, picture } from '../data/logo';
+import { propose as brandOf, type BrandStyle } from '../data/brand';
+import { edit, newCard, readable, sameCard, type Card, type CardFormat, type Code, type Content, type LogoOn } from '../data/card';
+import { embed, fromUrl, picture, pixels } from '../data/logo';
 import { searchLogos, type Candidate } from '../data/logo-search';
-import { decodeShare } from '../data/share';
+import { decodeShare, isShare } from '../data/share';
 import type { Place } from '../geo/place';
 import { COLORS } from './colors';
 import { $, message, note, plural } from './dom';
+import { dress } from './pass';
 
 const dialog = $<HTMLDialogElement>('editor');
 const video = $<HTMLVideoElement>('video');
@@ -27,6 +29,11 @@ let accepted: string | undefined;
 let locations: Place[] | undefined;
 let logo: string | undefined;
 let logoSource: string | undefined;
+/** Style d'enseigne en vigueur ; perdu si l'on choisit soi-même une couleur. */
+let accent: string | undefined;
+let logoOn: LogoOn | undefined;
+/** Proposition affichée, pas encore appliquée. */
+let offer: BrandStyle | undefined;
 
 function showLogo(next: string | undefined, text = '', source?: string) {
   logo = next;
@@ -43,7 +50,9 @@ async function loadLogo(work: () => Promise<{ logo: string; text: string; source
   $('logo-status').textContent = 'Chargement du logo…';
   try {
     const r = await work();
-    if (turn === logoTurn) showLogo(r.logo, r.text, r.source);
+    if (turn !== logoTurn) return;
+    showLogo(r.logo, r.text, r.source);
+    void offerColors(false);
   } catch (e) {
     if (turn === logoTurn) $('logo-status').textContent = `${message(e)}.`;
   }
@@ -119,6 +128,57 @@ async function findLogo(asked: boolean) {
 }
 
 const swatches = () => [...$('colors').querySelectorAll<HTMLInputElement>('input')];
+const chosenColor = () => swatches().find((i) => i.checked)?.value || undefined;
+
+function hideOffer() {
+  offer = undefined;
+  $('brand').hidden = true;
+  $('brand-status').textContent = '';
+}
+
+/**
+ * Propose les couleurs du logo actuel, sans les appliquer. asked : à la
+ * demande, donc avec un compte rendu ; sinon un échec ne dit rien.
+ */
+let colorTurn = 0;
+async function offerColors(asked: boolean) {
+  const turn = ++colorTurn;
+  hideOffer();
+  if (!logo) return asked && ($('brand-status').textContent = 'Ajoutez un logo : les couleurs en sont tirées.');
+  try {
+    const style = brandOf(await pixels(logo));
+    if (turn !== colorTurn) return;
+    if (style.color === chosenColor() && style.accent === accent && style.logoOn === logoOn) {
+      if (asked) $('brand-status').textContent = 'La carte a déjà les couleurs de son logo.';
+      return;
+    }
+    offer = style;
+    const b = document.createElement('div');
+    b.className = 'tile';
+    dress(b, { name: '', format: 'EAN_13', payload: '', id: '', createdAt: '', updatedAt: '', ...style, logo });
+    const label = document.createElement('span');
+    label.textContent = name.value.trim() || 'Aperçu';
+    b.append(label);
+    const li = document.createElement('li');
+    li.append(b);
+    $('brand-preview').replaceChildren(li);
+    $('brand-why').textContent = style.why;
+    $('brand').hidden = false;
+    if (asked) $('brand').scrollIntoView({ block: 'nearest' });
+  } catch (e) {
+    if (turn === colorTurn && asked) $('brand-status').textContent = `${message(e)} : choisissez une couleur ci-dessus.`;
+  }
+}
+
+function applyOffer() {
+  if (!offer) return;
+  const match = swatches().find((i) => i.value === offer!.color) ?? addSwatch(offer.color, 'Couleur de l’enseigne');
+  match.checked = true;
+  accent = offer.accent;
+  logoOn = offer.logoOn;
+  hideOffer();
+  $('brand-status').textContent = 'Couleurs appliquées : enregistrez pour les garder.';
+}
 
 function showPlaces() {
   $('places-count').textContent = locations?.length ? plural(locations.length, 'lieu enregistré', 'lieux enregistrés') : 'Aucun lieu enregistré';
@@ -170,6 +230,10 @@ function fill(c: Content) {
   logoTurn++;
   $<HTMLInputElement>('logo-url').value = '';
   showLogo(c.logo, '', c.logoSource);
+  colorTurn++;
+  hideOffer();
+  accent = c.accent;
+  logoOn = c.logoOn;
   // Une couleur venue d'un fichier modifié à la main est conservée telle quelle.
   let match = swatches().find((i) => i.value === (c.color ?? ''));
   if (!match && c.color) match = addSwatch(c.color, 'Couleur actuelle');
@@ -177,18 +241,16 @@ function fill(c: Content) {
   setCode(c);
 }
 
-/** true si le texte contenait une carte partagée, valide ou non. */
+/** true si le texte contenait une carte partagée, valide ou non : elle est lue à part. */
 function receive(text: string): boolean {
-  try {
-    const c = decodeShare(text);
-    if (!c) return false;
+  if (!isShare(text)) return false;
+  void decodeShare(text).then((c) => {
+    if (!c) return;
     fill({ ...c, note: c.note ?? memo.value, logo: c.logo ?? logo, logoSource: c.logo ? undefined : logoSource });
     // Seule l'adresse du logo est transmise : en faire une copie, utilisable hors ligne.
     if (c.logo?.startsWith('https:')) void loadLogo(() => useLogo(c.logo!));
     status(`Carte « ${c.name} » reçue. Vérifiez-la, puis enregistrez-la.`);
-  } catch (e) {
-    status(message(e));
-  }
+  }, (e) => status(message(e)));
   return true;
 }
 
@@ -271,6 +333,13 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
   for (const f of [...FORMATS, 'MANUAL_NUMBER'] as CardFormat[]) format.append(new Option(LABELS[f], f));
   addSwatch('', 'Auto');
   for (const [value, label] of Object.entries(COLORS)) addSwatch(value, label);
+  // Une couleur choisie à la main remplace tout le style d'enseigne.
+  $('colors').onchange = () => {
+    accent = logoOn = undefined;
+    hideOffer();
+  };
+  $('brand-apply').onclick = applyOffer;
+  $('brand-dismiss').onclick = hideOffer;
   $('manage-places').onclick = () => onPlaces(name.value.trim(), locations ?? [], async (next) => {
     // Comme le reste du formulaire : gardé par « Enregistrer ».
     locations = next.length ? next : undefined;
@@ -291,7 +360,10 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
     stopSearch();
     if (!logo && navigator.onLine) typing = setTimeout(() => void findLogo(false), 800);
   });
-  $('logo-search').onclick = () => void findLogo(true);
+  $('logo-search').onclick = () => {
+    void findLogo(true);
+    void offerColors(true);
+  };
   $('logo-fetch').onclick = useAddress;
   address.onkeydown = (e) => {
     if (e.key !== 'Enter') return;
@@ -306,7 +378,9 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
   };
   $('logo-remove').onclick = () => {
     logoTurn++;
+    colorTurn++;
     showLogo(undefined);
+    hideOffer();
   };
   $('scan').onclick = () => void camera();
   $<HTMLInputElement>('photo').onchange = async (e) => {
@@ -346,7 +420,7 @@ export function setup(onSave: (c: Card) => Promise<void>, onDelete: (c: Card) =>
     e.preventDefault();
     const code: Code = exact ?? { format: format.value as CardFormat, payload: payload.value };
     const content: Content = { ...code, name: name.value, customerNumber: customer.value, note: memo.value,
-      color: swatches().find((i) => i.checked)?.value || undefined, locations, logo,
+      color: chosenColor(), accent, logoOn, locations, logo,
       logoSource: logo?.startsWith('data:') ? logoSource : undefined };
     const card = current;
     const fail = (text: string) => {
