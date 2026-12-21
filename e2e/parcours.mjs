@@ -272,6 +272,11 @@ try {
   await ctx.setGeolocation({ latitude: 45.764, longitude: 4.8357, accuracy: 10 });
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('#cards button').length === 6 && /à \d+ km/.test(document.querySelector('#cards button').innerText) && !document.querySelector('#cards').innerText.includes('proximité'));
+  // À 500 m : la carte est en tête, mais ne s'ouvre pas seule (on peut habiter à côté).
+  await ctx.setGeolocation({ latitude: 48.8611, longitude: 2.3522, accuracy: 10 });
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('#cards button')?.innerText.includes('proximité'));
+  assert.equal(await page.locator('#checkout').isVisible(), false, 'pas d’ouverture seule à 500 m');
   await ctx.setGeolocation({ latitude: 48.857, longitude: 2.3522, accuracy: 10 });
   await page.reload();
   // Dans le magasin : sa carte s'ouvre seule, les autres pliées dessous.

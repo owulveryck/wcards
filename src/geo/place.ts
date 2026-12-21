@@ -3,6 +3,8 @@ export interface Fix extends Place { at: number; accuracy: number }
 
 export const NEAR = 1000; // m
 const SAME_SHOP = 300; // m : d'un bout à l'autre d'un hypermarché et de son parking
+/** Assez près pour être dans le magasin : sa carte s'ouvre seule. Plus large, elle s'ouvrirait chez soi. */
+export const IN_SHOP = SAME_SHOP;
 export const MAX_PLACES = 30; // grandes enseignes : un tri sur 30 lieux par carte reste instantané
 /** Au-delà, on a pu changer de magasin : mieux vaut l'ordre habituel qu'un ordre faux. */
 const MAX_AGE = 10 * 60_000;
