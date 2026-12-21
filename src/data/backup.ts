@@ -7,7 +7,8 @@ import { parseCard, sameCard, type Card } from './card';
 export function toFile(cards: Card[], now = new Date()): File {
   const text = JSON.stringify({ app: 'wcards', schema: 1, exportedAt: now.toISOString(), cards }, null, 2) + '\n';
   const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  return new File([text], `wcards-${day}.json`, { type: 'application/json' });
+  // Extension propre : l'iPhone ne l'ouvre pas d'office dans une autre application.
+  return new File([text], `wcards-${day}.wcards`, { type: 'application/octet-stream' });
 }
 
 export interface Backup {

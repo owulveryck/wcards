@@ -34,8 +34,9 @@ Application web installable pour scanner, retrouver et présenter en caisse ses 
 
 ## 3. Sauvegarde
 
-- « Sauvegarder mes cartes » crée `wcards-AAAA-MM-JJ.json`, remis par la feuille de partage d'iOS (Fichiers, Drive, message…), ou téléchargé si elle est absente.
-- « Importer un fichier » **complète** les cartes présentes. Même `id` : la date `updatedAt` la plus récente l'emporte. Même nom et même code : la carte déjà présente est gardée. Rien n'est jamais supprimé par un import, et importer deux fois est sans effet.
+- « Sauvegarder mes cartes » crée `wcards-AAAA-MM-JJ.wcards` (du JSON ; une extension propre évite que l'iPhone ne l'ouvre d'office dans une autre application), remis par la feuille de partage d'iOS (Fichiers, Drive, message…), ou téléchargé si elle est absente.
+- Les réglages mettent la sauvegarde en avant, avec la date de la dernière. « Restaurer depuis un fichier » et « Effacer les cartes de ce téléphone » sont repliés sous « Autres options », le diagnostic sous « Diagnostic ».
+- « Restaurer depuis un fichier » accepte tout fichier (les anciens `.json` compris) et **complète** les cartes présentes. Même `id` : la date `updatedAt` la plus récente l'emporte. Même nom et même code : la carte déjà présente est gardée. Rien n'est jamais supprimé par un import, et importer deux fois est sans effet.
 - Une carte abîmée est ignorée et comptée ; les autres sont importées. L'écriture se fait en une seule transaction.
 - Une carte non sauvegardée est perdue avec le téléphone. L'accueil DOIT donc afficher le nombre de cartes ajoutées ou modifiées depuis la dernière sauvegarde.
 - L'application ne sait pas si l'utilisateur a vraiment gardé le fichier. Il contient les numéros en clair : le dire.

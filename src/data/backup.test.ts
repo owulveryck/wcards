@@ -13,7 +13,7 @@ const file = (cards: unknown, more = {}) => JSON.stringify({ app: 'wcards', sche
 describe('sauvegarde', () => {
   it('restitue tout à l’identique', async () => {
     const f = toFile([a, b, c], new Date(2026, 0, 5, 23, 30));
-    expect(f.name).toBe('wcards-2026-01-05.json');
+    expect(f.name).toBe('wcards-2026-01-05.wcards');
     expect(fromText(`\uFEFF${await f.text()}`)).toEqual({ cards: [a, b, c], invalid: 0 });
   });
   it('garde un champ ajouté par une version plus récente', () => {

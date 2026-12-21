@@ -31,8 +31,8 @@ Sur `https://cartes.owulveryck.info/`. « Copier le diagnostic », dans les rég
 |---|---|---|
 | 1 | Safari : Partager → Sur l'écran d'accueil, puis ouvrir l'icône | Diagnostic : « application installée » |
 | 2 | Scanner et enregistrer une carte, fermer puis rouvrir | Carte présente, « 1 carte non sauvegardée » |
-| 3 | Réglages : sauvegarder, choisir « Enregistrer dans Fichiers » | Fichier `wcards-….json` présent dans Fichiers |
-| 4 | Effacer les cartes de ce téléphone, importer le fichier | Cartes restaurées, logos compris |
+| 3 | Réglages : sauvegarder, choisir « Enregistrer dans Fichiers » | Fichier `wcards-….wcards` présent dans Fichiers ; le toucher ne l'ouvre dans aucune autre application |
+| 4 | Autres options : effacer les cartes de ce téléphone, puis « Restaurer depuis un fichier » | Cartes restaurées, logos compris |
 | 5 | Saisir le nom d'une grande enseigne, toucher le logo proposé. Puis ajouter un logo depuis les photos, et depuis une adresse web | Logo affiché, ou message si le site interdit la copie |
 | 6 | Présenter un code à une vraie douchette | Code lu |
 | 7 | Mode avion, fermer puis rouvrir l'application, présenter une carte | Tout fonctionne |

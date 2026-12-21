@@ -8,8 +8,19 @@ const status = (text: string): void => {
 };
 export const SAVED_AT = 'savedAt';
 
+async function showSaved() {
+  const at = await store.get<string>(SAVED_AT).catch(() => undefined);
+  $('saved-when').textContent = at
+    ? `Dernière sauvegarde : ${new Date(at).toLocaleDateString('fr', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+    : 'Aucune sauvegarde depuis ce téléphone.';
+}
+
 export function openSettings() {
-  if (!dialog.open) dialog.showModal();
+  if (dialog.open) return;
+  $('backup-status').textContent = '';
+  for (const d of dialog.querySelectorAll('details')) d.open = false;
+  void showSaved();
+  dialog.showModal();
 }
 
 /** true si le fichier a été remis à l'utilisateur. */
@@ -40,6 +51,7 @@ async function save(changed: () => Promise<void>) {
   await store.set(SAVED_AT, now.toISOString());
   status(`${plural(cards.length, 'carte', 'cartes')} dans le fichier. Gardez-le hors de ce téléphone : il contient vos numéros en clair.`);
   note('Sauvegarde', 'fichier créé');
+  void showSaved();
   await changed();
 }
 
@@ -56,6 +68,7 @@ async function restore(file: File, changed: () => Promise<void>) {
   ].join(' '));
   note('Restauration', `${m.added.length} ajoutées, ${m.updated.length} mises à jour, ${m.kept} gardées, ${invalid} ignorées`);
   void navigator.storage?.persist?.();
+  void showSaved();
   await changed();
 }
 
@@ -74,14 +87,14 @@ export function setup(changed: () => Promise<void>) {
   };
   $('wipe').onclick = async () => {
     if (!confirm('Effacer toutes les cartes de ce téléphone ? Sans fichier de sauvegarde, elles seront perdues.')) return;
-    await guard(store.clear().then(changed).then(() => status('Cartes effacées.')));
+    await guard(store.clear().then(changed).then(() => status('Cartes effacées.')).then(showSaved));
   };
   $('copy').onclick = async () => {
     try {
       await navigator.clipboard.writeText(diagnostic());
-      $('copy').textContent = 'Copié';
+      $('copy').lastChild!.textContent = 'Copié';
     } catch {
-      $('copy').textContent = 'Copie refusée';
+      $('copy').lastChild!.textContent = 'Copie refusée';
     }
   };
 }

@@ -191,9 +191,9 @@ try {
   // Sauvegarde, sans réseau non plus.
   await page.click('#backup');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#export')]);
-  const backup = join(dir, 'sauvegarde.json');
+  const backup = join(dir, 'sauvegarde.wcards');
   await download.saveAs(backup);
-  assert.match(download.suggestedFilename(), /^wcards-\d{4}-\d\d-\d\d\.json$/);
+  assert.match(download.suggestedFilename(), /^wcards-\d{4}-\d\d-\d\d\.wcards$/);
   const saved = JSON.parse(readFileSync(backup, 'utf8')).cards;
   assert.equal(saved.length, 6);
   const get = (name) => saved.find((c) => c.name === name);
@@ -223,6 +223,9 @@ try {
   await status.getByText('pas une sauvegarde wcards').waitFor();
 
   // Téléphone effacé, puis restauré.
+  assert.equal(await page.locator('#wipe').isVisible(), false, 'effacer reste replié');
+  await page.click('#advanced summary');
+  await shot('reglages');
   await page.click('#wipe');
   await count(0);
   await page.setInputFiles('#import', backup);

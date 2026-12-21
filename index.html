@@ -20,7 +20,7 @@
     <h1>Mes cartes</h1>
     <div class="row">
       <button id="add" class="round" aria-label="Ajouter une carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button id="open-settings" class="round" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+      <button id="open-settings" class="round" aria-label="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </header>
   <p id="update" class="notice" hidden>Une nouvelle version est prête. <button id="apply-update" class="quiet">Recharger</button></p>
@@ -85,14 +85,12 @@
 </dialog>
 
 <dialog id="settings" aria-labelledby="settings-title">
-  <header><h2 id="settings-title">Réglages</h2><button id="settings-close" class="quiet">Fermer</button></header>
+  <header><h2 id="settings-title">Réglages</h2><button id="settings-close" class="quiet">OK</button></header>
   <section>
     <h3>Sauvegarde</h3>
-    <p>Vos cartes ne sont que sur ce téléphone. Le fichier de sauvegarde permet de les retrouver ou de les copier sur un autre appareil.</p>
-    <div class="row">
-      <button id="export">Sauvegarder mes cartes</button>
-      <label class="btn quiet">Importer un fichier<input id="import" type="file" accept=".json,application/json"></label>
-    </div>
+    <p>Vos cartes ne sont que sur ce téléphone. Gardez-en une copie dans Fichiers ou iCloud Drive pour les retrouver.</p>
+    <button id="export" class="wide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8.5 6.5 12 3l3.5 3.5"/><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/></svg>Sauvegarder mes cartes</button>
+    <p id="saved-when"></p>
     <p id="backup-status" role="status"></p>
   </section>
   <section id="install-settings" hidden>
@@ -103,15 +101,17 @@
         <li>Ouvrez ensuite wcards depuis sa nouvelle icône.</li>
       </ol>
   </section>
-  <section>
-    <h3>Ce téléphone</h3>
-    <button id="wipe" class="danger">Effacer les cartes de ce téléphone</button>
-  </section>
-  <section>
-    <h3>Diagnostic</h3>
+  <details id="advanced" class="fold">
+    <summary>Autres options</summary>
+    <label class="btn item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M8.5 10.5 12 14l3.5-3.5"/><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16"/></svg>Restaurer depuis un fichier<input id="import" type="file"></label>
+    <p class="hint">Ajoute les cartes d’un fichier <code>.wcards</code> à celles du téléphone, sans rien supprimer.</p>
+    <button id="wipe" class="item danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4h6v3"/></svg>Effacer les cartes de ce téléphone</button>
+  </details>
+  <details id="diagnostic" class="fold">
+    <summary>Diagnostic</summary>
     <dl id="diag"></dl>
-    <button id="copy" class="quiet">Copier le diagnostic</button>
-  </section>
+    <button id="copy" class="item"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/></svg>Copier le diagnostic</button>
+  </details>
 </dialog>
 
 <dialog id="checkout" aria-labelledby="checkout-name">
