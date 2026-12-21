@@ -72,7 +72,7 @@ Modifiable à la main : il est entièrement validé à la lecture.
 | `customerNumber` | Facultatif, 64 caractères. Numéro à dicter s'il diffère du contenu |
 | `note` | Facultatif, 500 caractères |
 | `color` | Facultatif, `#rrggbb`. Absente : couleur automatique tirée du nom |
-| `locations` | Facultatif. 10 lieux au plus, `{lat, lng, name}` : position arrondie à environ 10 m, nom facultatif de 60 caractères |
+| `locations` | Facultatif. 30 lieux au plus (une enseigne nombreuse ; au-delà le QR de partage ne suffit plus, l'envoi en message si), `{lat, lng, name}` : position arrondie à environ 10 m, nom facultatif de 60 caractères |
 | `logo` | Facultatif. Image `data:` PNG, JPEG ou WebP, ou adresse `https:`. Une image `data:` n'est pas partagée |
 | `logoSource` | Facultatif. Adresse `https:` d'origine d'un logo copié, transmise au partage |
 | `createdAt`, `updatedAt` | ISO 8601, UTC |

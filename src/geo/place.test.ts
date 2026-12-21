@@ -3,7 +3,7 @@ import { fromText, toFile } from '../data/backup';
 import { edit, newCard, parseCard } from '../data/card';
 import { sortCards } from '../data/order';
 import { COLORS, automatic, ink } from '../ui/colors';
-import { away, distance, fresh, isNear, nearest, remember, type Place } from './place';
+import { away, distance, fresh, isNear, MAX_PLACES, nearest, remember, type Place } from './place';
 
 const paris = { lat: 48.8566, lng: 2.3522 };
 const north = (m: number): Place => ({ lat: paris.lat + m / 111_195, lng: paris.lng });
@@ -59,7 +59,7 @@ describe('lieux et couleur dans la carte', () => {
   });
   it.each([
     ['couleur', { color: 'red;background:url(x)' }], ['latitude', { locations: [{ lat: 91, lng: 0 }] }],
-    ['trop de lieux', { locations: Array(11).fill(paris) }], ['lieux mal formés', { locations: 'ici' }],
+    ['trop de lieux', { locations: Array(MAX_PLACES + 1).fill(paris) }], ['lieux mal formés', { locations: 'ici' }],
   ])('refuse : %s', (_, bad) =>
     expect(() => parseCard({ ...card, ...bad })).toThrow());
 });
