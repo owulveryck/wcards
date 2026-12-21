@@ -64,8 +64,12 @@ video { width: 100%; max-height: 45dvh; object-fit: cover; border-radius: 14px; 
 #settings section { padding: 1rem 0; border-top: 1px solid var(--line); } #settings header { margin-bottom: .75rem; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; font-size: .9rem; } dd { margin: 0; overflow-wrap: anywhere; }
 /* Caisse : la carte en couleur, le code toujours en noir sur blanc pur. */
-#checkout { padding-inline: 0; }
-#checkout-body { display: grid; gap: .7rem; justify-items: center; max-width: 30rem; margin: auto; }
+#checkout { padding-inline: 0; } #checkout[open] { display: flex; flex-direction: column; }
+#checkout-body { display: grid; gap: .7rem; justify-items: center; width: 100%; max-width: 30rem; margin: 0 auto; }
+/* Les autres cartes, pliées en bas comme dans Cartes d'Apple : les toucher ramène à la pile. */
+#folded { display: block; flex: none; width: calc(min(30rem, 100%) - 1rem); height: auto; min-height: 0; margin: auto auto 0; padding: .8rem 0 0; background: none; border: 0; border-radius: 0; }
+#folded span { display: flex; align-items: center; height: 2.8rem; margin-top: -2.25rem; padding: 0 1rem; color: var(--ink); background: var(--tile); border-radius: 14px; box-shadow: 0 -1px 6px #0004, inset 0 1px #fff3; font-size: .95rem; }
+#folded span:first-child { margin-top: 0; }
 #checkout-body > .row { width: 100%; padding: 0 .6rem; } #checkout-close { margin-right: auto; }
 #checkout-body p { margin: 0; padding: 0 1rem; text-align: center; }
 #pass { width: calc(100% - 1rem); padding: .5rem; color: var(--ink); background: var(--tile); border-radius: 18px; box-shadow: 0 2px 14px #0004; }

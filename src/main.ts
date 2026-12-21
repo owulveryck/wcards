@@ -56,7 +56,16 @@ async function followPosition() {
   if (!(await store.all()).some((c) => c.locations?.length) || !(await allowed())) return;
   touched = false;
   await findPosition();
-  if (!touched) await refresh();
+  if (touched) return;
+  await refresh();
+  await showNearest();
+}
+
+/** Dans un magasin connu, sa carte s'ouvre seule, les autres pliées dessous. Jamais sous le doigt. */
+async function showNearest() {
+  if (touched || document.querySelector('dialog[open]')) return;
+  const card = home.order()[0]; // les cartes à lieu viennent d'abord, la plus proche en tête
+  if (card && isNear(card.locations, fresh(here))) await checkout.present(card);
 }
 
 $('nearby').onclick = async () => {
@@ -86,7 +95,7 @@ home.setup((card, from) => {
 // L'ordre change à la fermeture seulement, jamais sous le doigt.
 checkout.setup(editor.openEditor, sharing.share, (card, changed) => {
   places.open(card.name, card.locations ?? [], here, async (next) => changed(await savePlaces(card.id, next)));
-}, (card) => isNear(card.locations, fresh(here)), () => void refresh());
+}, (card) => isNear(card.locations, fresh(here)), () => void refresh(), home.order);
 editor.setup(
   async (card) => {
     await store.put(card);

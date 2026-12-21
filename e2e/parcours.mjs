@@ -270,6 +270,15 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#cards button').length === 6 && /à \d+ km/.test(document.querySelector('#cards button').innerText) && !document.querySelector('#cards').innerText.includes('proximité'));
   await ctx.setGeolocation({ latitude: 48.857, longitude: 2.3522, accuracy: 10 });
   await page.reload();
+  // Dans le magasin : sa carte s'ouvre seule, les autres pliées dessous.
+  await page.locator('#checkout[open] svg').waitFor();
+  assert.equal(await page.locator('#checkout-name').innerText(), 'Librairie');
+  assert.equal(await page.locator('#folded span').count(), 4);
+  assert.match(await page.locator('#folded').innerText(), /5 autres cartes/);
+  await page.waitForFunction(() => !document.getAnimations().length);
+  await shot('magasin');
+  await page.click('#folded');
+  await page.locator('#checkout').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.querySelector('#cards button')?.innerText.includes('proximité'));
   // Autorisation retirée : l'application marche, et ne repose pas la question seule.
   await ctx.clearPermissions();
@@ -383,6 +392,9 @@ try {
   // Nouvelle version : proposée, jamais imposée.
   appendFileSync(join(OUT, 'sw.js'), '\n// nouvelle version\n');
   await page.reload();
+  // Toujours dans le magasin : la carte s'ouvre par-dessus le bandeau, qu'on retrouve en la refermant.
+  await page.locator('#checkout[open]').waitFor();
+  await page.click('#folded');
   await page.locator('#update').waitFor();
   await Promise.all([page.waitForEvent('load'), page.click('#apply-update')]);
   await tiles.first().waitFor();

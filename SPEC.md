@@ -109,7 +109,7 @@ Le dépôt et le site sont publics. Ils ne contiennent ni carte ni secret. Aucun
 
 ### 8.2 Présenter en caisse
 
-- La carte touchée s'élève de la pile : couleur et logo en tête, puis un panneau `#FFFFFF` portant les barres `#000000` et le numéro en clair, même en thème sombre. Animation omise si l'utilisateur réduit les mouvements.
+- La carte touchée s'élève de la pile : couleur et logo en tête, puis un panneau `#FFFFFF` portant les barres `#000000` et le numéro en clair, même en thème sombre. Animation omise si l'utilisateur réduit les mouvements. Les autres cartes restent pliées en bas de l'écran ; les toucher ramène à la pile.
 - Largeur de module **entière en pixels physiques**, 2 px CSS au moins. Un code 1D trop long est pivoté de 90° ; s'il reste trop dense, prévenir.
 - Wake Lock, redemandé au retour au premier plan.
 - Aucune API web ne règle la luminosité d'un iPhone : simple rappel, aucun faux réglage.
@@ -127,7 +127,7 @@ Le dépôt et le site sont publics. Ils ne contiennent ni carte ni secret. Aucun
 
 - Affiché depuis IndexedDB, sans attendre le réseau. Recherche insensible à la casse et aux accents.
 - Tri : usage récent et fréquent, puis alphabétique. Chaque présentation compte pour 1 et perd la moitié de son poids en 30 jours. L'ordre ne change jamais pendant que l'écran est affiché.
-- Avec une position connue, les cartes ayant un lieu passent en tête, de la plus proche à la plus éloignée, puis viennent les autres. Mention « À proximité » à moins de 1 km, distance au-delà. Présenter une carte sans lieu connu autour propose « Enregistrer ce lieu », sans jamais masquer le code.
+- Avec une position connue, les cartes ayant un lieu passent en tête, de la plus proche à la plus éloignée, puis viennent les autres. Mention « À proximité » à moins de 1 km, distance au-delà. À l'ouverture de l'application ou au retour dans celle-ci, si la localisation est déjà autorisée et qu'un lieu est à moins de 1 km, sa carte s'affiche d'elle-même, code compris ; jamais si l'écran a été touché entre-temps ni par-dessus une autre fenêtre. Présenter une carte sans lieu connu autour propose « Enregistrer ce lieu », sans jamais masquer le code.
 - La fenêtre des lieux, ouverte depuis la caisse ou la modification, liste, ajoute la position actuelle, nomme et supprime. Une position imprécise à plus de 500 m est refusée, un lieu à moins de 300 m d'un autre est ignoré : c'est le même grand magasin.
 - L'autorisation n'est demandée qu'après un geste. À l'ouverture, la position n'est relue que si l'autorisation est déjà accordée. Une position de plus de 10 minutes est ignorée. Le nouvel ordre n'est pas appliqué si l'écran a été touché entre-temps.
 - Cartes empilées : l'en-tête de chacune (logo, nom) dépasse, la dernière est entière. « + » et réglages en haut à droite.

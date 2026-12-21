@@ -19,9 +19,14 @@ export function show(next: Card[], nextUsage: Usage, position: Place | undefined
   draw();
 }
 
+let sorted: Card[] = [];
+/** Toutes les cartes, la plus proche d'abord, sans tenir compte de la recherche. */
+export const order = () => sorted;
+
 function draw() {
   const query = $<HTMLInputElement>('search').value;
-  const found = search(sortCards(cards, usage, Date.now(), here), query);
+  sorted = sortCards(cards, usage, Date.now(), here);
+  const found = search(sorted, query);
   $('cards').replaceChildren(...found.map((card) => {
     const li = document.createElement('li');
     const b = document.createElement('button');

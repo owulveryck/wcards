@@ -37,4 +37,4 @@ Sur `https://cartes.owulveryck.info/`. « Copier le diagnostic », dans les rég
 | 6 | Présenter un code à une vraie douchette | Code lu |
 | 7 | Mode avion, fermer puis rouvrir l'application, présenter une carte | Tout fonctionne |
 | 8 | Partager une carte, la scanner depuis un second téléphone, puis l'envoyer par message et la coller | Carte reçue avec note, couleur et lieux, à vérifier puis enregistrer |
-| 9 | En magasin, présenter une carte, « Enregistrer ce lieu », l'ajouter et le nommer, puis rouvrir l'application sur place | Carte en tête, « À proximité » |
+| 9 | En magasin, présenter une carte, « Enregistrer ce lieu », l'ajouter et le nommer, puis rouvrir l'application sur place | Sa carte s'affiche seule, les autres pliées en bas ; les toucher ramène à la pile |

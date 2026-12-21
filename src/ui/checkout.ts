@@ -2,6 +2,7 @@ import { readable, type Card } from '../data/card';
 import type { Barcode } from '../barcode/render';
 import { $, message, note } from './dom';
 import { dress } from './pass';
+import { automatic, ink } from './colors';
 
 const dialog = $<HTMLDialogElement>('checkout');
 // L'encodeur pèse lourd : chargé à part, juste après l'affichage de l'accueil.
@@ -12,6 +13,24 @@ let shown: Barcode | undefined;
 let lock: WakeLockSentinel | undefined;
 let current: Card | undefined;
 let near: (c: Card) => boolean = () => false;
+let others: () => Card[] = () => [];
+
+/** Quelques autres cartes en pile pliée ; le dernier pli dit combien il y en a. */
+function fold(card: Card) {
+  const rest = others().filter((c) => c.id !== card.id);
+  const pile = $('folded');
+  pile.hidden = !rest.length;
+  const label = rest.length === 1 ? '1 autre carte' : `${rest.length} autres cartes`;
+  pile.setAttribute('aria-label', `Revenir à toutes les cartes (${label})`);
+  pile.replaceChildren(...rest.slice(0, 4).reverse().map((c, i, shown) => {
+    const s = document.createElement('span');
+    const color = c.color ?? automatic(c.name);
+    s.style.setProperty('--tile', color);
+    s.style.setProperty('--ink', ink(color));
+    if (i === shown.length - 1) s.textContent = label;
+    return s;
+  }));
+}
 
 /** Carte choisie à la main, sans lieu connu autour : proposer d'enregistrer celui-ci. */
 function suggest(card: Card) {
@@ -42,7 +61,8 @@ async function draw() {
   $('checkout-info').textContent = 'Montez la luminosité de l’écran.';
   // Toute la place laissée par le reste de l'écran, code vide.
   const { paddingTop, paddingBottom } = getComputedStyle(dialog);
-  const free = dialog.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - $('checkout-body').offsetHeight;
+  const pile = $('folded');
+  const free = dialog.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - $('checkout-body').offsetHeight - (pile.hidden ? 0 : pile.offsetHeight + 12);
   const l = layout(shown, $('panel').clientWidth, Math.max(free, 160), devicePixelRatio);
   box.innerHTML = shown.svg; // produit par bwip-js, sans texte de l'utilisateur
   const svg = box.querySelector('svg')!;
@@ -89,6 +109,7 @@ export async function present(card: Card, from?: HTMLElement): Promise<void> {
   $('code').replaceChildren();
   $('code').removeAttribute('style');
   suggest(card);
+  fold(card);
   $('checkout-info').textContent = card.format === 'MANUAL_NUMBER' ? 'Numéro à dicter en caisse.' : '';
   await lift(from);
   void keepAwake();
@@ -104,9 +125,10 @@ export async function present(card: Card, from?: HTMLElement): Promise<void> {
   }
 }
 
-export function setup(onEdit: (c: Card) => void, onShare: (c: Card) => void, onPlaces: (c: Card, changed: (c: Card) => void) => void, isNear: (c: Card) => boolean, onClose: () => void) {
+export function setup(onEdit: (c: Card) => void, onShare: (c: Card) => void, onPlaces: (c: Card, changed: (c: Card) => void) => void, isNear: (c: Card) => boolean, onClose: () => void, list: () => Card[]) {
   near = isNear;
-  $('checkout-close').onclick = () => dialog.close();
+  others = list;
+  $('checkout-close').onclick = $('folded').onclick = () => dialog.close();
   $('edit').onclick = () => {
     const card = current;
     dialog.close();
