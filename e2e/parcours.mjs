@@ -288,7 +288,7 @@ try {
   await page.click('#checkout-close');
   await page.locator('#checkout').waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.querySelector('#cards button')?.innerText.includes('proximité'));
-  // Autorisation retirée : l'application marche, et ne repose pas la question seule.
+  // Autorisation retirée : l'application marche, oublie l'accord et rend le bouton.
   await ctx.clearPermissions();
   await page.reload();
   await page.locator('#nearby').waitFor();

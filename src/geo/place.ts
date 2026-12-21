@@ -34,7 +34,12 @@ export function remember(places: Place[] = [], here: Place): Place[] | undefined
   return [...places, { lat: round(here.lat), lng: round(here.lng) }];
 }
 
-export class PlaceError extends Error {}
+export class PlaceError extends Error {
+  /** L'utilisateur, ou le téléphone, a refusé la localisation. */
+  constructor(message: string, readonly denied = false) {
+    super(message);
+  }
+}
 
 /** maximumAge : ancienneté acceptée d'une position déjà connue du téléphone, en ms. */
 export function locate(maximumAge = 60_000): Promise<Fix> {
@@ -42,8 +47,9 @@ export function locate(maximumAge = 60_000): Promise<Fix> {
     if (!navigator.geolocation) return reject(new PlaceError('Localisation non prise en charge'));
     navigator.geolocation.getCurrentPosition(
       ({ coords, timestamp }) => resolve({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, at: timestamp }),
-      (e) => reject(new PlaceError(e.code === e.PERMISSION_DENIED
-        ? 'Localisation refusée. Vous pouvez l’autoriser dans les réglages du téléphone' : 'Position introuvable pour le moment')),
+      (e) => reject(e.code === e.PERMISSION_DENIED
+        ? new PlaceError('Localisation refusée. Vous pouvez l’autoriser dans les réglages du téléphone', true)
+        : new PlaceError('Position introuvable pour le moment')),
       { enableHighAccuracy: true, timeout: 10_000, maximumAge },
     );
   });

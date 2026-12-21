@@ -26,6 +26,9 @@ note('Navigateur', navigator.userAgent);
 
 const USAGE = 'usage';
 const POSITION = 'position';
+/** L'utilisateur a accepté d'être localisé : ne plus le lui demander à chaque ouverture. */
+const NEARBY = 'nearby';
+const agreed = async () => (await store.get<boolean>(NEARBY).catch(() => false)) || allowed();
 let here: Fix | undefined;
 async function refresh() {
   const [cards, usage, fix, savedAt] = await Promise.all([
@@ -34,12 +37,20 @@ async function refresh() {
   here = fresh(fix);
   home.show(cards, usage ?? {}, here, savedAt);
   // Le bouton n'a d'intérêt qu'avec un magasin mémorisé et sans localisation automatique.
-  $('nearby').hidden = !cards.some((c) => c.locations?.length) || (await allowed());
+  $('nearby').hidden = !cards.some((c) => c.locations?.length) || (await agreed());
 }
 
 /** Cette position ne figure pas dans les sauvegardes ; les lieux enregistrés, si. */
 async function findPosition(maximumAge?: number): Promise<Fix> {
-  const fix = await locate(maximumAge);
+  let fix: Fix;
+  try {
+    fix = await locate(maximumAge);
+  } catch (e) {
+    // Refus : oublier l'accord, le bouton réapparaît.
+    if (e instanceof PlaceError && e.denied) await store.set(NEARBY, false).then(refresh, () => {});
+    throw e;
+  }
+  void store.set(NEARBY, true).catch(() => {});
   await store.set(POSITION, fix);
   here = fix;
   note('Localisation', `précise à ${Math.round(fix.accuracy)} m`);
@@ -51,9 +62,9 @@ async function findPosition(maximumAge?: number): Promise<Fix> {
 let touched = false;
 for (const e of ['pointerdown', 'keydown', 'scroll'] as const) addEventListener(e, () => (touched = true), { passive: true });
 
-/** Sans question à l'utilisateur : seulement si l'autorisation est déjà donnée. */
+/** Sans question à l'utilisateur : seulement s'il a déjà accepté une fois. */
 async function followPosition() {
-  if (!(await store.all()).some((c) => c.locations?.length) || !(await allowed())) return;
+  if (!(await store.all()).some((c) => c.locations?.length) || !(await agreed())) return;
   touched = false;
   await findPosition();
   if (touched) return;
