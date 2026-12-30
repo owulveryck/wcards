@@ -41,7 +41,10 @@ function draw() {
       const name = input.value.trim();
       void apply(list.map((p) => (p === place ? { ...rest, ...(name && { name }) } : p)), 'Nom enregistré.');
     };
-    input.onkeydown = (e) => e.key === 'Enter' && input.blur();
+    // Des accolades : renvoyer false annulerait la frappe de toutes les autres touches.
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') input.blur();
+    };
     info.textContent = `${place.lat.toFixed(4)}, ${place.lng.toFixed(4)}${here ? ` · ${away(distance(place, here))}` : ''}`;
     remove.type = 'button';
     remove.className = 'danger';

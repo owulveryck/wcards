@@ -254,7 +254,7 @@ try {
   await page.getByText('Aucun lieu pour cette carte.').waitFor();
   await page.click('#place-add');
   await page.getByText('Lieu enregistré.').waitFor();
-  await page.locator('#places-list input').fill('Centre-ville');
+  await page.locator('#places-list input').pressSequentially('Centre-ville'); // au clavier : fill() ne passe pas par keydown
   await page.locator('#places-list input').press('Enter');
   await page.getByText('Nom enregistré.').waitFor();
   await page.click('#place-add');
